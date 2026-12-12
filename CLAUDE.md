@@ -39,10 +39,17 @@ then the issue you're working on. Each issue lists its context and dependencies.
 
 ## Current state
 
-The only code is `scripts/ledger_summary.py`, a temporary proof of concept:
+`scripts/ledger_source.py` reads the ledger from the Google Sheet in the
+`LUIZA_SHEET_URL` environment variable. `scripts/ledger_summary.py` is a
+temporary proof of concept that prints totals from it. Standard library only.
 
 ```bash
-python3 scripts/ledger_summary.py temp/<export>.csv
+python3 scripts/ledger_summary.py                     # Google Sheet
+python3 scripts/ledger_summary.py temp/<export>.csv   # CSV, for comparison
+python3 -m unittest discover tests
 ```
+
+Never write the sheet URL or ID to any file in this folder, tracked or ignored,
+or to issues, PRs or logs. The setup is in the README.
 
 Issue #6 sets up the project and replaces this section with real commands.
