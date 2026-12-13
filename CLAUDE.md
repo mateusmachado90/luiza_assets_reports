@@ -40,13 +40,17 @@ then the issue you're working on. Each issue lists its context and dependencies.
 ## Current state
 
 `scripts/ledger_source.py` reads the ledger from the Google Sheet in the
-`LUIZA_SHEET_URL` environment variable. `scripts/ledger_summary.py` is a
-temporary proof of concept that prints totals from it. Standard library only.
+`LUIZA_SHEET_URL` environment variable, through the Sheets API, as a service
+account with read-only access (key file in `GOOGLE_APPLICATION_CREDENTIALS`).
+It returns typed rows: dates, `Decimal` numbers, text or `None`.
+`scripts/ledger_summary.py` is a temporary proof of concept that prints totals
+from it. Dependencies are declared in `pyproject.toml` and locked in `uv.lock`;
+add new ones with `uv add`.
 
 ```bash
-python3 scripts/ledger_summary.py                     # Google Sheet
-python3 scripts/ledger_summary.py temp/<export>.csv   # CSV, for comparison
-python3 -m unittest discover tests
+uv run scripts/ledger_summary.py
+uv run python -m unittest discover tests
+LUIZA_LIVE_TEST=1 uv run python -m unittest tests.test_live_sheet  # opt-in, real sheet
 ```
 
 Never write the sheet URL or ID to any file in this folder, tracked or ignored,

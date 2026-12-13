@@ -1,0 +1,14 @@
+[project]
+name = "luiza-assets-reports"
+version = "0.1.0"
+description = "Generates performance reports on a specific investment portfolio."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.14"
+dependencies = [
+    "google-auth[requests]>=2.63.5",
+]
+
+[tool.uv]
+# Not an installable package yet. Issue #6 sets up the package layout.
+package = false
