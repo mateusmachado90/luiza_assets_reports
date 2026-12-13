@@ -1,111 +1,162 @@
 """Offline tests with synthetic data only."""
 
-import csv
-import io
 import sys
 import unittest
-import urllib.error
-from email.message import Message
+from datetime import date
+from decimal import Decimal
 from pathlib import Path
 from unittest.mock import patch
 
+import requests
+from google.auth.exceptions import DefaultCredentialsError, RefreshError
+
 sys.path.insert(0, str(Path(__file__).parents[1] / "scripts"))
 
-from ledger_source import COLUMNS, LedgerError, export_url, parse_rows, read_sheet
+from ledger_source import COLUMNS, LedgerError, parse_cells, parse_sheet_url, read_sheet
 from ledger_summary import summarize
 
 SHEET_ID = "synthetic-sheet-id-0123456789"
 URL = f"https://docs.google.com/spreadsheets/d/{SHEET_ID}/edit?gid=42#gid=42"
-EXPORT = f"https://docs.google.com/spreadsheets/d/{SHEET_ID}/export?format=csv"
-BUY = ["02/01/2030", "Compra", "TEST3", "RV-Ações", "10", "123,45", "0,05", "", "1.234,55", "", ""]
-SELL = ["03/02/2030", "Venda", "TEST3", "RV-Ações", "-1", "100", "", "", "-100", "", "a, b; c"]
+TABS = {"sheets": [
+    {"properties": {"sheetId": 0, "title": "Other"}},
+    {"properties": {"sheetId": 42, "title": "Ledger's tab"}},
+]}  # fmt: skip
+# Unformatted values: 47120 is 02/01/2029. Trailing blank cells are omitted, as the API does.
+BUY = [47120, "Compra", "TEST3", "RV-Ações", 10, 123.45, 0.05, "", 1234.55]
+SELL = [47152, "Venda", "TEST3", "RV-Ações", -1, 100, "", "", -100, "", "a, b; c"]
 
 
-def to_csv(rows, delimiter=","):
-    buffer = io.StringIO()
-    csv.writer(buffer, delimiter=delimiter).writerows(rows)
-    return buffer.getvalue()
+class FakeResponse:
+    def __init__(self, status_code, body=None):
+        self.status_code, self.body = status_code, body
+
+    def json(self):
+        return self.body
 
 
-def fake_response(body, content_type="text/csv; charset=utf-8"):
-    response = io.BytesIO(body.encode())
-    response.headers = Message()
-    response.headers["Content-Type"] = content_type
-    return response
+class FakeSession:
+    """Answers the metadata call, then the values call, and records the calls."""
+
+    def __init__(self, values, status_code=200):
+        self.values, self.status_code, self.calls = values, status_code, []
+
+    def get(self, url, params, timeout):
+        self.calls.append((url, params))
+        if self.status_code != 200:
+            return FakeResponse(self.status_code)
+        if "/values/" in url:
+            return FakeResponse(200, {"values": self.values})
+        return FakeResponse(200, TABS)
 
 
-class ExportUrlTest(unittest.TestCase):
+class SheetUrlTest(unittest.TestCase):
     def test_link_formats(self):
         base = "https://docs.google.com/spreadsheets"
-        self.assertEqual(export_url(URL), f"{EXPORT}&gid=42")
-        self.assertEqual(export_url(f"{base}/u/0/d/{SHEET_ID}/edit#gid=7"), f"{EXPORT}&gid=7")
-        self.assertEqual(export_url(f"{base}/d/{SHEET_ID}/edit?usp=sharing"), EXPORT)
+        self.assertEqual(parse_sheet_url(URL), (SHEET_ID, 42))
+        self.assertEqual(parse_sheet_url(f"{base}/u/0/d/{SHEET_ID}/edit#gid=7"), (SHEET_ID, 7))
+        self.assertEqual(parse_sheet_url(f"{base}/d/{SHEET_ID}/edit?usp=sharing"), (SHEET_ID, None))
 
     def test_rejects_other_links(self):
         with self.assertRaises(LedgerError):
-            export_url("https://example.com/")
+            parse_sheet_url("https://example.com/")
 
 
 class ReadSheetTest(unittest.TestCase):
-    def test_sheet_and_csv_give_the_same_rows(self):
-        table = [COLUMNS, BUY, SELL]
-        with patch("urllib.request.urlopen", return_value=fake_response(to_csv(table))) as get:
-            rows = read_sheet(URL)
-        self.assertEqual(get.call_args.args[0], f"{EXPORT}&gid=42")
-        self.assertEqual(rows, parse_rows(to_csv(table, ";"), ";"))
+    def test_reads_the_tab_in_the_url(self):
+        session = FakeSession([COLUMNS, BUY, SELL])
+        rows = read_sheet(URL, session)
+        values_url, params = session.calls[1]
+        self.assertTrue(values_url.endswith(f"/{SHEET_ID}/values/'Ledger''s tab'"))
+        self.assertEqual(params["valueRenderOption"], "UNFORMATTED_VALUE")
+        self.assertEqual(rows[0]["Data"], date(2029, 1, 2))
+        self.assertEqual(rows[0]["Preço por cota"], Decimal("123.45"))
+        self.assertIsNone(rows[0]["Descrição"])
+        self.assertEqual(rows[1]["Qtde"], Decimal(-1))
         self.assertEqual(rows[1]["Descrição"], "a, b; c")
 
-    def test_login_page_is_an_error(self):
-        with patch("urllib.request.urlopen", return_value=fake_response("<html>", "text/html")):
-            with self.assertRaisesRegex(LedgerError, "not shared"):
-                read_sheet(URL)
+    def test_first_tab_without_gid(self):
+        session = FakeSession([COLUMNS, BUY])
+        read_sheet(f"https://docs.google.com/spreadsheets/d/{SHEET_ID}/edit", session)
+        self.assertTrue(session.calls[1][0].endswith("/values/'Other'"))
 
-    def test_network_errors_do_not_leak_the_url(self):
-        http_error = urllib.error.HTTPError(URL, 404, "Not Found", Message(), io.BytesIO())
-        for failure in (http_error, urllib.error.URLError(URL), TimeoutError()):
+    def test_unknown_gid(self):
+        with self.assertRaisesRegex(LedgerError, "gid"):
+            read_sheet(URL.replace("42", "99"), FakeSession([COLUMNS, BUY]))
+
+    def test_http_errors(self):
+        for status, message in ((403, "Share the sheet"), (404, "not found"), (500, "HTTP 500")):
+            with self.subTest(status=status), self.assertRaisesRegex(LedgerError, message):
+                read_sheet(URL, FakeSession([], status))
+
+    def test_failures_do_not_leak_the_url(self):
+        failures = (requests.ConnectionError(URL), RefreshError(URL), DefaultCredentialsError(URL))
+        for failure in failures:
             with self.subTest(failure=type(failure).__name__):
-                with patch("urllib.request.urlopen", side_effect=failure):
-                    with self.assertRaises(LedgerError) as caught:
-                        read_sheet(URL)
+                session = FakeSession([])
+                with (
+                    patch.object(session, "get", side_effect=failure),
+                    patch("google.auth.default", side_effect=failure),
+                    self.assertRaises(LedgerError) as caught,
+                ):
+                    read_sheet(URL, None if isinstance(failure, DefaultCredentialsError) else session)
                 self.assertNotIn(SHEET_ID, str(caught.exception))
                 self.assertTrue(caught.exception.__suppress_context__)
 
 
-class ParseTest(unittest.TestCase):
+class ParseCellsTest(unittest.TestCase):
+    def test_float_noise_is_removed_but_real_digits_stay(self):
+        noisy = [*BUY[:5], 0.1 + 0.2, "", "", 1234.5678]
+        row = parse_cells([COLUMNS, noisy])[0]
+        self.assertEqual(row["Preço por cota"], Decimal("0.3"))
+        self.assertEqual(row["Preço total"], Decimal("1234.5678"))
+
+    def test_wrong_types(self):
+        cases = [
+            (["02/01/2029", *BUY[1:]], "Row 2: 'Data' is not a date"),
+            ([47120.5, *BUY[1:]], "Row 2: 'Data' is not a date"),
+            ([*BUY[:8], "1.234,55"], "Row 2: 'Preço total' is not a number"),
+            ([*BUY[:2], 3, *BUY[3:]], "Row 2: 'Ticker' is not text"),
+        ]
+        for row, message in cases:
+            with self.subTest(message=message), self.assertRaisesRegex(LedgerError, message):
+                parse_cells([COLUMNS, row])
+
     def test_renamed_column(self):
-        header = ["Date", *COLUMNS[1:]]
         with self.assertRaisesRegex(LedgerError, "columns: Data"):
-            parse_rows(to_csv([header, BUY]), ",")
+            parse_cells([["Date", *COLUMNS[1:]], BUY])
 
     def test_empty_ledger(self):
-        for text in ("", to_csv([COLUMNS]), to_csv([COLUMNS, [""] * 11])):
-            with self.subTest(text=text), self.assertRaises(LedgerError):
-                parse_rows(text, ",")
+        for cells in ([], [COLUMNS], [COLUMNS, [""] * 11], [COLUMNS, []]):
+            with self.subTest(cells=cells), self.assertRaises(LedgerError):
+                parse_cells(cells)
 
     def test_trailing_blank_rows_are_ignored(self):
-        rows = parse_rows(to_csv([COLUMNS, BUY, [""] * 11, [""] * 11]), ",")
-        self.assertEqual(len(rows), 1)
+        self.assertEqual(len(parse_cells([COLUMNS, BUY, [], [""] * 3])), 1)
 
 
 class SummaryTest(unittest.TestCase):
     def summarize(self, *rows):
-        return summarize(parse_rows(to_csv([COLUMNS, *rows]), ","))
+        return summarize(parse_cells([COLUMNS, *rows]))
 
     def test_totals(self):
         summary = self.summarize(BUY, SELL)
-        self.assertIn("2030-01 to 2030-02", summary)
+        self.assertIn("2029-01 to 2029-02", summary)
         self.assertIn("2 x R$ 200.00 = R$ 400.00", summary)
         self.assertIn("Net cash invested:   R$ 1134.55", summary)
         self.assertIn("Reinvested income:   R$ 734.55", summary)
+        self.assertNotIn("Warning", summary)
+
+    def test_sub_cent_totals_are_rounded_per_row_and_reported(self):
+        # Summing first would give 0.008 and round to R$ 0.01. Per row, it is R$ 0.00.
+        summary = self.summarize([*BUY[:8], 0.004], [*SELL[:8], 0.004])
+        self.assertIn("Net cash invested:   R$ 0.00", summary)
+        summary = self.summarize(BUY, [*SELL[:8], -100.004])
+        self.assertIn("Warning: 1 rows have 'Preço total' with digits below one cent", summary)
+        self.assertIn("First rows: 3.", summary)
 
     def test_blank_row_in_the_middle(self):
-        with self.assertRaisesRegex(LedgerError, "Row 3: blank or invalid 'Data'"):
-            self.summarize(BUY, [""] * 11, SELL)
-
-    def test_wrong_number_format(self):
-        for text in ("1,234.55", "200.00", "R$ 10,00", ""):
-            with self.subTest(text=text), self.assertRaisesRegex(LedgerError, "Row 2.*Preço total"):
-                self.summarize([*BUY[:8], text, *BUY[9:]])
+        with self.assertRaisesRegex(LedgerError, "Row 3: blank 'Data'"):
+            self.summarize(BUY, [], SELL)
 
 
 if __name__ == "__main__":

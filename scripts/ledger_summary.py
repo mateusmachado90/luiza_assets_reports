@@ -5,63 +5,58 @@ every month and reinvests all income, so contributions are derived from the
 number of months with activity. Net cash above that amount is reinvested income.
 
 Usage:
-  python3 scripts/ledger_summary.py                 read the sheet in LUIZA_SHEET_URL
-  python3 scripts/ledger_summary.py path/to/export.csv   read a CSV, for comparison
+  uv run scripts/ledger_summary.py    read the sheet in LUIZA_SHEET_URL
 """
 
 import os
-import re
 import sys
-from datetime import datetime
 from decimal import Decimal
 
-from ledger_source import LedgerError, read_csv, read_sheet
+from ledger_source import LedgerError, read_sheet
 
 MONTHLY_CONTRIBUTION = Decimal("200.00")
+CENT = Decimal("0.01")
 
 
-def parse_brl(text):
-    # Strict, so that a sheet in another locale ("1,234.56") fails instead of being misread.
-    if not re.fullmatch(r"-?(\d+|\d{1,3}(\.\d{3})+)(,\d+)?", text):
-        raise ValueError("not a Brazilian number")
-    return Decimal(text.replace(".", "").replace(",", "."))
-
-
-def parse_column(rows, column, parse):
+def required(rows, column):
     values = []
     for number, row in enumerate(rows, start=2):  # Row 1 is the header.
-        try:
-            values.append(parse(row[column].strip()))
-        except (KeyError, ValueError):
-            raise LedgerError(f"Row {number}: blank or invalid '{column}'.") from None
+        if row[column] is None:
+            raise LedgerError(f"Row {number}: blank '{column}'.")
+        values.append(row[column])
     return values
 
 
 def summarize(rows):
-    dates = parse_column(rows, "Data", lambda text: datetime.strptime(text, "%d/%m/%Y"))
-    months = {date.strftime("%Y-%m") for date in dates}
+    months = {day.strftime("%Y-%m") for day in required(rows, "Data")}
     contributions = MONTHLY_CONTRIBUTION * len(months)
-    net_cash = sum(parse_column(rows, "Preço total", parse_brl))
-    return "\n".join([
+    totals = required(rows, "Preço total")
+    # Each row rounded to cents, as the sheet displays it. Issue #4 decides the final rule.
+    net_cash = sum(total.quantize(CENT) for total in totals)
+    lines = [
         f"Transactions:        {len(rows)}",
         f"Period:              {min(months)} to {max(months)}",
         f"Contributions:       {len(months)} x R$ {MONTHLY_CONTRIBUTION} = R$ {contributions}",
         f"Net cash invested:   R$ {net_cash}",
         f"Reinvested income:   R$ {net_cash - contributions}",
-    ])
+    ]
+    sub_cent = [n for n, total in enumerate(totals, start=2) if total != total.quantize(CENT)]
+    if sub_cent:  # Reported, not corrected: the sheet only displays them rounded.
+        lines.append(
+            f"Warning: {len(sub_cent)} rows have 'Preço total' with digits below one cent, "
+            f"shown rounded in the sheet. First rows: {', '.join(map(str, sub_cent[:10]))}."
+        )
+    return "\n".join(lines)
 
 
 def main(args):
-    if len(args) > 1:
+    if args:
         sys.exit(__doc__)
     try:
-        if args:
-            rows = read_csv(args[0])
-        elif url := os.environ.get("LUIZA_SHEET_URL"):
-            rows = read_sheet(url)
-        else:
+        url = os.environ.get("LUIZA_SHEET_URL")
+        if not url:
             raise LedgerError("Set LUIZA_SHEET_URL to the URL of the ledger tab. See README.md.")
-        print(summarize(rows))
+        print(summarize(read_sheet(url)))
     except LedgerError as error:
         sys.exit(f"Error: {error}")
 
