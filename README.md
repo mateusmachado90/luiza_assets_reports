@@ -1,9 +1,22 @@
 # luiza_assets_reports
 Generates performance reports on a specific investment portfolio.
 
+## Requirements
+
+- Linux or macOS, with `bash`, `curl` and `git`. On Windows, use WSL.
+- A Google account that can use Google Cloud. The free tier is enough.
+- Access to the ledger spreadsheet, to share it with the service account.
+
 ## Setup
 
-### 1. Install uv
+### 1. Get the code
+
+```bash
+git clone https://github.com/mateusmachado90/luiza_assets_reports.git
+cd luiza_assets_reports
+```
+
+### 2. Install uv
 
 The project uses [uv](https://docs.astral.sh/uv/) to manage Python and its
 dependencies. `pyproject.toml` lists the dependencies, and `uv.lock` pins their
@@ -13,11 +26,12 @@ exact versions. Install uv once per machine:
 curl -LsSf https://astral.sh/uv/install.sh | sh
 ```
 
-You don't need to install anything else. The first `uv run` creates a `.venv`
-folder in the project with the locked versions. Later runs keep it in sync with
-`uv.lock` automatically.
+You don't need to install anything else, not even Python. The first `uv run`
+uses Python 3.14 or newer if it's installed, or downloads it otherwise. It then
+creates a `.venv` folder in the project with the locked versions. Later runs
+keep it in sync with `uv.lock` automatically.
 
-### 2. Get a service account key
+### 3. Get a service account key
 
 The ledger stays private. The tool reads it as a Google service account with
 read-only access:
@@ -36,7 +50,7 @@ read-only access:
    the key file as `client_email`, as a viewer. General access can then be set
    to "Restricted".
 
-### 3. Configure the tool
+### 4. Configure the tool
 
 The ledger's Google Sheets URL is private and must never be stored in this
 repo, not even in an ignored file. Keep it with the key path in a file in your
@@ -71,3 +85,13 @@ LUIZA_LIVE_TEST=1 uv run python -m unittest tests.test_live_sheet  # check the r
 
 The live check compares every cell the tool reads with the text the sheet
 displays. It prints only row numbers, column names and counts.
+
+## Contributing
+
+- This repo is public. Never commit ledger data, balances, generated reports or
+  credentials, and keep them out of issues and PRs too. Tests use synthetic data.
+- Add dependencies with `uv add <package>`, and commit both `pyproject.toml` and
+  `uv.lock`.
+- Work on a branch and open a pull request. The
+  [GitHub CLI](https://cli.github.com/) (`gh`) is the easiest way to push and
+  open PRs.
