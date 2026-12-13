@@ -55,7 +55,7 @@ def fetch_cells(sheet_url, render_option, session=None):
     """Return the tab's cells as the API sends them, header row included.
 
     render_option is "UNFORMATTED_VALUE" (numbers, and dates as serial numbers)
-    or "FORMATTED_VALUE" (the text shown in the sheet, as in its CSV export).
+    or "FORMATTED_VALUE" (the text shown in the sheet).
     """
     sheet_id, gid = parse_sheet_url(sheet_url)
     session = session or authorized_session()

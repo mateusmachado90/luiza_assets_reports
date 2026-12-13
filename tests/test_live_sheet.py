@@ -1,8 +1,8 @@
 """Opt-in check against the real sheet. Skipped unless LUIZA_LIVE_TEST=1.
 
-Compares every typed cell that the tool reads with the text the sheet displays,
-which is also what the old CSV export returned. Output lists only row numbers,
-column names and counts, never values, so it is safe to paste in issues.
+Compares every typed cell that the tool reads with the text the sheet displays.
+Output lists only row numbers, column names and counts, never values, so it is
+safe to paste in issues.
 
   LUIZA_LIVE_TEST=1 uv run python -m unittest tests.test_live_sheet
 """
