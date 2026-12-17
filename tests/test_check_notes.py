@@ -16,6 +16,7 @@ import notes_fixtures as fake
 from ledger_fixtures import row
 from ledger_source import LedgerError
 from note_files import NoteFile
+from note_report import default_report_path, report_destination
 
 MATCHING = [
     row("TEST3", 2, 10, "20.01", settlement="0.01"),
@@ -109,9 +110,16 @@ class CommandTest(unittest.TestCase):
         self.assertEqual(status, 2)
         self.assertNotIn("secret-value", output)
 
+    def test_report_goes_to_the_output_folder_by_default(self):
+        repo = Path(check_notes.__file__).parents[1]
+        self.assertEqual(default_report_path(), repo / "output" / "notes-check.md")
+        for allowed in (repo / "output" / "x.md", repo / "temp" / "x.md", self.report):
+            self.assertEqual(report_destination(allowed, self.notes), allowed.resolve())
+
     def test_report_is_refused_inside_the_repo_and_the_notes_folder(self):
         repo = Path(check_notes.__file__).parents[1]
-        for target in (repo / "never-written.md", self.notes / "never-written.md"):
+        for target in (repo / "never-written.md", repo / "scripts" / "never-written.md",
+                       repo / "outputs" / "never-written.md", self.notes / "never-written.md"):  # fmt: skip
             self.report = target
             self.assertEqual(self.run_command()[0], 2)
             self.assertFalse(target.exists())

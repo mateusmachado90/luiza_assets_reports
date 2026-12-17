@@ -4,13 +4,14 @@ import json
 import sys
 import tempfile
 import unittest
+from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).parent), str(Path(__file__).parents[1] / "scripts")]
 
 from ledger_fixtures import cdb, cdb_row, note, row, trade
-from note_config import Config, apply_acknowledgements, assign_ids, load_config
+from note_config import Config, Split, apply_acknowledgements, assign_ids, load_config
 from note_files import NotesError
 from note_findings import DIFFERS, build_findings
 from note_ledger import read_ledger
@@ -105,23 +106,56 @@ class FieldsTest(unittest.TestCase):
 
 
 class ConfigTest(unittest.TestCase):
-    def load(self, text):
+    def load(self, text="{}", actions="{}"):
+        """Load a private config and a corporate actions file with these contents."""
         with tempfile.TemporaryDirectory() as folder:
-            path = Path(folder, "notes.json")
+            path, actions_path = Path(folder, "notes.json"), Path(folder, "actions.json")
             path.write_text(text)
-            return load_config(path)
+            actions_path.write_text(actions)
+            return load_config(path, actions_path)
 
-    def test_no_file_is_fine(self):
-        self.assertEqual(load_config(Path("/nonexistent/notes.json")), Config())
+    def test_no_files_are_fine(self):
+        missing = Path("/nonexistent/notes.json")
+        self.assertEqual(load_config(missing, missing), Config())
 
-    def test_valid_file(self):
-        data = {"exclude": ["a/*"], "renames": {"OLDX3": "TEST3"}, "acknowledged": ["abc"]}
-        self.assertEqual(self.load(json.dumps(data)), Config(**data))
+    def test_valid_files(self):
+        private = {"exclude": ["a/*"], "acknowledged": ["abc"]}
+        actions = {"renames": {"OLDX3": "TEST3"}}
+        self.assertEqual(self.load(json.dumps(private), json.dumps(actions)), Config(**private, **actions))
+
+    def test_each_setting_lives_in_its_own_file(self):
+        with self.assertRaisesRegex(NotesError, "move renames to config/corporate_actions.json"):
+            self.load('{"renames": {}}')
+        for actions in ('{"exclude": []}', '{"acknowledged": []}'):
+            with self.subTest(actions=actions), self.assertRaises(NotesError):
+                self.load(actions=actions)
+
+    def test_the_tracked_corporate_actions_are_valid(self):
+        config = load_config(Path("/nonexistent/notes.json"))  # The real file in config/.
+        self.assertTrue(all(split.source.startswith("https://") for split in config.splits))
+
+    def test_splits(self):
+        entry = {"ticker": "test3", "ex_date": "2029-01-05", "old": 1, "new": 10, "source": "url"}
+        config = self.load(actions=json.dumps({"splits": [entry]}))
+        self.assertEqual(config.splits, [Split("TEST3", date(2029, 1, 5), 1, 10, "url")])
+        self.assertEqual(config.split_factor("TEST3", date(2029, 1, 4)), 10)
+        self.assertEqual(config.split_factor("TEST3", date(2029, 1, 5)), 1)
+        for change in ({"old": 0}, {"new": 1}, {"new": "10"}, {"new": 2.5}, {"ex_date": "05/01/2029"},
+                       {"ex_date": None}, {"extra": 1}):  # fmt: skip
+            with self.subTest(change=change), self.assertRaises(NotesError):
+                self.load(actions=json.dumps({"splits": [{**entry, **change}]}))
+        missing = {key: value for key, value in entry.items() if key != "ticker"}
+        for splits in ([missing], {"TEST3": entry}, ["TEST3"]):
+            with self.subTest(splits=splits), self.assertRaises(NotesError):
+                self.load(actions=json.dumps({"splits": splits}))
 
     def test_invalid_files(self):
-        for text in ("{", "[]", '{"exclud": []}', '{"exclude": "a.pdf"}', '{"renames": {"A": 1}}'):
+        for text in ("{", "[]", '{"exclud": []}', '{"exclude": "a.pdf"}'):
             with self.subTest(text=text), self.assertRaises(NotesError):
                 self.load(text)
+        for actions in ("{", "[]", '{"renames": {"A": 1}}', '{"renames": []}'):
+            with self.subTest(actions=actions), self.assertRaises(NotesError):
+                self.load(actions=actions)
 
     def test_exclusion_of_names_with_brackets(self):
         config = Config(exclude=["2029/note[01].pdf", "other/*"])

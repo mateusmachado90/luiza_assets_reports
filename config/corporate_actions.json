@@ -1,0 +1,21 @@
+{
+  "renames": {
+    "TRPL4": "ISAE4"
+  },
+  "splits": [
+    {"ticker": "BBAS3", "ex_date": "2024-04-16", "old": 1, "new": 2,
+     "source": "https://investalk.bb.com.br/noticias/mercado/banco-do-brasil-anuncia-split-de-acoes-saiba-o-que-significa"},
+    {"ticker": "CPTS11", "ex_date": "2023-09-26", "old": 1, "new": 10,
+     "source": "https://fiis.com.br/noticias/fundo-imobiliario-cpts11-desdobramento-cotas/"},
+    {"ticker": "AURA33", "ex_date": "2024-07-11", "old": 1, "new": 3,
+     "source": "https://financenews.com.br/2024/07/aura-aura33-anuncia-conclusao-de-desdobramento-de-bdrs/"},
+    {"ticker": "VINO11", "ex_date": "2023-08-07", "old": 1, "new": 5,
+     "source": "https://statusinvest.com.br/fundos-imobiliarios/vino11"},
+    {"ticker": "BCFF11", "ex_date": "2023-11-29", "old": 1, "new": 8,
+     "source": "https://fiis.com.br/noticias/fundo-imobiliario-bcff11-descobramento-cotas-jvj"},
+    {"ticker": "RBVA11", "ex_date": "2025-05-09", "old": 1, "new": 10,
+     "source": "https://fiis.com.br/noticias/fundo-imobiliario-rbva11-desdobramento-cotas/"},
+    {"ticker": "HGBS11", "ex_date": "2025-05-12", "old": 1, "new": 10,
+     "source": "https://www.nordinvestimentos.com.br/blog/fundo-imobiliario-hgbs11-aprova-desdobramento-de-cotas"}
+  ]
+}

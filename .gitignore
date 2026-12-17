@@ -224,3 +224,6 @@ __marimo__/
 
 # Local spreadsheet exports and reference images (private data)
 temp/
+
+# Generated reports (private data)
+output/
