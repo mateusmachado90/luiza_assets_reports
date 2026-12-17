@@ -3,6 +3,7 @@
 import re
 from dataclasses import dataclass
 from datetime import date
+from fractions import Fraction
 
 from note_fields import check_match, check_note_totals, plain
 from note_matching import Group, is_multiple, same_instrument, same_quantity
@@ -47,7 +48,12 @@ def sources_of(trades):
     return tuple(sorted({trade.source for trade in trades}))
 
 
-def build_findings(ledger, result, renames=None, notes=()):
+def no_splits(ticker, day):
+    return 1
+
+
+def build_findings(ledger, result, renames=None, notes=(), split_factor=no_splits):
+    """split_factor(ticker, day) is Config.split_factor: units today per unit on that day."""
     findings = [
         Finding(INVALID, day, "", (number,), (column,), f"'{column}' is blank or unknown")
         for number, day, column in ledger.invalid
@@ -68,8 +74,10 @@ def build_findings(ledger, result, renames=None, notes=()):
         ))  # fmt: skip
     differences = {}  # By rows, so each set of rows gets one finding.
     for match in result.matches:
-        compare = compare_equity if match.trades[0].kind == EQUITY else compare_single
-        errors, conventions = compare(match, renames or {})
+        if match.trades[0].kind == EQUITY:
+            errors, conventions = compare_equity(match, renames or {}, split_factor)
+        else:
+            errors, conventions = compare_single(match, renames or {})
         for column, text in check_match(match).items():
             errors[column] = f"{errors[column]}; {text}" if column in errors else text
         unrounded = {}
@@ -118,7 +126,7 @@ def compare_common(trade, rows):
     return errors
 
 
-def compare_equity(match, renames):
+def compare_equity(match, renames, split_factor=no_splits):
     trade, rows = match.trades[0], match.rows
     note, ledger = Group(match.trades), Group(rows)
     errors, conventions = compare_common(trade, rows), {}
@@ -132,8 +140,14 @@ def compare_equity(match, renames):
     same_gross = abs(note.gross - ledger.gross) < CENT / 2
     if note.size != ledger.size:
         text = f"ledger {plain(ledger.size)}, note {plain(note.size)}"
-        adjusted = same_gross and is_multiple(note.size, ledger.size)
-        (conventions if adjusted else errors)["Qtde"] = text
+        factor = Fraction(split_factor(ledger.symbol, trade.day))
+        if same_gross and factor != 1 and Fraction(note.size) * factor == Fraction(ledger.size):
+            conventions["Qtde"] = f"{text}, adjusted for the splits after the trade (x{factor})"
+        elif same_gross and is_multiple(note.size, ledger.size):
+            # Looks like a split, but none is known. A typo could look the same.
+            errors["Qtde"] = f"{text}, a whole multiple, but no known split explains it"
+        else:
+            errors["Qtde"] = text
     elif not same_gross:
         errors["Preço por cota"] = f"quantity × price: ledger {plain(ledger.gross)}, note {plain(note.gross)}"
     return errors, conventions
