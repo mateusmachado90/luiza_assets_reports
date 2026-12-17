@@ -1,4 +1,11 @@
-"""The owner's private settings for the note checker, kept outside the repo."""
+"""Settings for the note checker, from two files.
+
+- config/corporate_actions.json, in this repo: ticker renames and splits. Public
+  market data, with a source for each entry. Issue #36 may move it to the sheet.
+- ~/.config/luiza-reports/notes.json, private and optional: excluded files and
+  acknowledged findings. File names can carry private details, so it stays
+  outside the repo.
+"""
 
 import fnmatch
 import hashlib
@@ -12,6 +19,7 @@ from pathlib import Path
 
 from note_files import NotesError
 
+ACTIONS_PATH = Path(__file__).resolve().parents[1] / "config" / "corporate_actions.json"
 
 SPLIT_KEYS = {"ticker", "ex_date", "old", "new"}  # Plus an optional "source", for the owner.
 
@@ -52,30 +60,45 @@ def config_path():
     return Path(home) / "luiza-reports" / "notes.json"
 
 
-def load_config(path):
-    try:
-        data = json.loads(Path(path).read_text(encoding="utf-8"))
-    except FileNotFoundError:
-        return Config()
-    except (OSError, ValueError):
-        raise NotesError("The notes config could not be read as JSON.") from None
-    valid = isinstance(data, dict) and data.keys() <= {"exclude", "renames", "acknowledged", "splits"}
-    if valid:
-        splits = data.pop("splits", [])
-        config = Config(**data)
-        valid = (
-            all(isinstance(items, list) and all(isinstance(item, str) for item in items)
-                for items in (config.exclude, config.acknowledged))
-            and isinstance(config.renames, dict)
-            and all(isinstance(value, str) for value in config.renames.values())
-            and isinstance(splits, list)
-        )  # fmt: skip
+def load_config(path, actions_path=ACTIONS_PATH):
+    """Read the private settings in path and the corporate actions. Both are optional."""
+    private = read_json(path, {"exclude", "acknowledged"}, "The notes config")
+    actions = read_json(actions_path, {"renames", "splits"}, "config/corporate_actions.json")
+    config = Config(
+        exclude=private.get("exclude", []),
+        acknowledged=private.get("acknowledged", []),
+        renames=actions.get("renames", {}),
+    )
+    splits = actions.get("splits", [])
+    valid = (
+        all(isinstance(items, list) and all(isinstance(item, str) for item in items)
+            for items in (config.exclude, config.acknowledged))
+        and isinstance(config.renames, dict)
+        and all(isinstance(value, str) for value in config.renames.values())
+        and isinstance(splits, list)
+    )  # fmt: skip
     if valid:
         config.splits = [parse_split(item) for item in splits]
         valid = None not in config.splits
     if not valid:
-        raise NotesError("The notes config has an invalid format. See README.md.")
+        raise NotesError("The notes config or config/corporate_actions.json has an invalid format. See README.md.")
     return config
+
+
+def read_json(path, keys, name):
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return {}
+    except (OSError, ValueError):
+        raise NotesError(f"{name} could not be read as JSON.") from None
+    if not isinstance(data, dict):
+        raise NotesError(f"{name} has an invalid format. See README.md.")
+    if moved := data.keys() & {"renames", "splits"} - keys:
+        raise NotesError(f"{name}: move {' and '.join(sorted(moved))} to config/corporate_actions.json.")
+    if not data.keys() <= keys:
+        raise NotesError(f"{name} has an invalid format. See README.md.")
+    return data
 
 
 def parse_split(item):

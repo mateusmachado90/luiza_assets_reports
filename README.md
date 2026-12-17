@@ -142,20 +142,18 @@ the sheet or the notes.
 
 Caixinha has no notes, so its rows are counted as not covered.
 
-Optional private settings go in `~/.config/luiza-reports/notes.json`:
+Ticker renames and splits are public market data, kept in this repo in
+`config/corporate_actions.json` (issue #36 may move them to a tab of the sheet):
 
 ```json
 {
-  "exclude": ["folder/file.pdf", "other-folder/*"],
   "renames": {"OLDX3": "NEWX3"},
   "splits": [
-    {"ticker": "NEWX3", "ex_date": "2029-04-16", "old": 1, "new": 2, "source": "optional link"}
-  ],
-  "acknowledged": ["id from the detailed report"]
+    {"ticker": "NEWX3", "ex_date": "2029-04-16", "old": 1, "new": 2, "source": "link"}
+  ]
 }
 ```
 
-- `exclude`: files that don't belong to this portfolio.
 - `renames`: tickers that changed, as printed in the notes and as in the ledger.
 - `splits`: splits (`old` 1, `new` 2 means each unit became 2) and reverse
   splits (`old` 10, `new` 1). `ticker` is as in the ledger, after renames, and
@@ -163,6 +161,19 @@ Optional private settings go in `~/.config/luiza-reports/notes.json`:
   quantity is a whole multiple of the note's, as when the ledger was adjusted
   for later splits, the check accepts it only if the splits after the trade
   explain the exact ratio. Otherwise it alerts, because a typo looks the same.
+  Add a `source` link for each entry, so it can be reviewed.
+
+Optional private settings go in `~/.config/luiza-reports/notes.json`, outside
+the repo, because file names can carry private details:
+
+```json
+{
+  "exclude": ["folder/file.pdf", "other-folder/*"],
+  "acknowledged": ["id from the detailed report"]
+}
+```
+
+- `exclude`: files that don't belong to this portfolio.
 - `acknowledged`: findings that shouldn't alert again. An ID survives moved rows,
   but the finding alerts again if its values change.
 

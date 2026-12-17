@@ -53,9 +53,10 @@ deterministic parsers (`scripts/note_*.py`), and never with an LLM. A note that
 fails its own printed totals is a parsing problem, never a ledger error. It
 compares both directions and only alerts. Keep names and values out of its
 terminal output: they belong in the private report, in the git-ignored
-`output/` folder with everything else the tool generates. Holdings-specific
-settings, such as exclusions, renames and splits, go in the private config
-(`~/.config/luiza-reports/notes.json`), not in code.
+`output/` folder with everything else the tool generates. Ticker renames and
+splits are public market data, tracked in `config/corporate_actions.json` with
+a source per entry. Excluded files and acknowledged findings go in the private
+config (`~/.config/luiza-reports/notes.json`), not in code.
 
 Dependencies are declared in `pyproject.toml` and locked in `uv.lock`;
 add new ones with `uv add`.
