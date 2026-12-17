@@ -44,11 +44,18 @@ then the issue you're working on. Each issue lists its context and dependencies.
 account with read-only access (key file in `GOOGLE_APPLICATION_CREDENTIALS`).
 It returns typed rows: dates, `Decimal` numbers, text or `None`.
 `scripts/ledger_summary.py` is a temporary proof of concept that prints totals
-from it. Dependencies are declared in `pyproject.toml` and locked in `uv.lock`;
+from it.
+
+`scripts/check_notes.py` reads the PDF trading notes in `LUIZA_NOTES_DIR` with
+deterministic parsers (`scripts/note_*.py`), and never with an LLM. A note that
+fails its own printed totals is a parsing problem, never a ledger error.
+
+Dependencies are declared in `pyproject.toml` and locked in `uv.lock`;
 add new ones with `uv add`.
 
 ```bash
 uv run scripts/ledger_summary.py
+uv run scripts/check_notes.py
 uv run python -m unittest discover tests
 LUIZA_LIVE_TEST=1 uv run python -m unittest tests.test_live_sheet  # opt-in, real sheet
 ```
