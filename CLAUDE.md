@@ -48,7 +48,9 @@ from it.
 
 `scripts/check_notes.py` reads the PDF trading notes in `LUIZA_NOTES_DIR` with
 deterministic parsers (`scripts/note_*.py`), and never with an LLM. A note that
-fails its own printed totals is a parsing problem, never a ledger error.
+fails its own printed totals is a parsing problem, never a ledger error. It
+compares both directions and only alerts. Keep names and values out of its
+terminal output: they belong in the private report.
 
 Dependencies are declared in `pyproject.toml` and locked in `uv.lock`;
 add new ones with `uv add`.

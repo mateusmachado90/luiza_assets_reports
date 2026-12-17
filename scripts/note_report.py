@@ -1,0 +1,105 @@
+"""The two outputs of the note checker.
+
+The terminal summary has only dates, row numbers, column names and counts, so it
+is safe to paste in this public repo. The detailed report has names and values,
+so it is written outside the repo, readable only by the owner.
+"""
+
+import os
+from collections import Counter
+from pathlib import Path
+
+from note_files import NotesError
+from note_findings import ALERTS, CONVENTION, NO_NOTE, SUB_CENT
+
+REPO = Path(__file__).resolve().parents[1]
+
+
+def coverage(scan):
+    lines = [
+        f"PDF files:        {scan.pdfs}",
+        f"Not PDF, unread:  {len(scan.not_read)}",
+        f"Excluded files:   {len(scan.excluded)}",
+        f"Duplicate notes:  {len(scan.duplicates)}",
+    ]
+    for layout, count in sorted(Counter(note.layout for note in scan.notes).items()):
+        lines.append(f"  {layout}: {count} notes")
+    lines.append(f"Trades read:      {len(scan.trades)}")
+    for reason, count in sorted(Counter(reason for _, reason in scan.problems).items()):
+        lines.append(f"NOT PARSED:       {count} files, {reason}")
+    if scan.problems:
+        lines.append("The check is INCOMPLETE: rows of those files may show as having no note.")
+    return "\n".join(lines)
+
+
+def summary(scan, ledger, result, findings):
+    matched = Counter(row.kind for match in result.matches for row in match.rows)
+    totals = Counter(row.kind for row in ledger.rows)
+    lines = [coverage(scan), "", "Ledger rows matched with a note:"]
+    lines += [f"  {kind}: {matched[kind]} of {totals[kind]}" for kind in sorted(totals)]
+    lines.append(f"  not covered (Caixinha): {len(ledger.uncovered)}")
+    for category in (*ALERTS, CONVENTION):
+        group = [found for found in findings if found.category == category]
+        lines += ["", f"{category}: {len(group)}"]
+        if category in (NO_NOTE, SUB_CENT):  # Long lists, shown as row numbers per kind.
+            for kind in sorted({found.kind for found in group}):
+                numbers = ", ".join(str(n) for found in group if found.kind == kind for n in found.rows)
+                lines.append(f"  {kind}: rows {numbers}")
+        elif category != CONVENTION:  # Conventions are only in the detailed report.
+            lines += [f"  {safe_line(found)}" for found in group]
+    return "\n".join(lines)
+
+
+def safe_line(found):
+    rows = ", ".join(map(str, found.rows))
+    where = f"{'rows' if len(found.rows) > 1 else 'row'} {rows}, " if rows else ""
+    what = f": {', '.join(found.columns)}" if found.columns else ""
+    kind = f" {found.kind}" if found.kind else ""
+    return f"{where}{found.day or 'no date'}{kind}{what}"
+
+
+def details(scan, findings):
+    lines = [
+        "# Trading notes check",
+        "",
+        "Private: this file has real values. Don't commit or paste it anywhere public.",
+    ]
+    for category in (*ALERTS, CONVENTION):
+        group = [found for found in findings if found.category == category]
+        lines += ["", f"## {category} ({len(group)})", ""]
+        for found in group:
+            lines.append(f"- {safe_line(found)}")
+            if found.detail:
+                lines.append(f"  - {found.detail}")
+            lines += [f"  - file: `{source}`" for source in found.sources]
+    lines += ["", f"## Files not parsed ({len(scan.problems)})", ""]
+    lines += [f"- `{name}`: {reason}" for name, reason in scan.problems]
+    for title, names in (("not read, not PDF", scan.not_read), ("excluded", scan.excluded),
+                         ("with a duplicate note", scan.duplicates)):  # fmt: skip
+        lines += ["", f"## Files {title} ({len(names)})", ""]
+        lines += [f"- `{name}`" for name in names]
+    return "\n".join(lines) + "\n"
+
+
+def default_report_path():
+    state = os.environ.get("XDG_STATE_HOME") or Path.home() / ".local" / "state"
+    return Path(state) / "luiza-reports" / "notes-check.md"
+
+
+def report_destination(path, notes_folder):
+    target = Path(path).expanduser().resolve()
+    for forbidden, name in ((REPO, "this repo"), (Path(notes_folder).expanduser().resolve(), "the notes folder")):
+        if target.is_relative_to(forbidden):
+            raise NotesError(f"The detailed report can't be written inside {name}.")
+    return target
+
+
+def write_private(target, text):
+    try:
+        target.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        descriptor = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        os.fchmod(descriptor, 0o600)  # Also when the file already existed.
+        with os.fdopen(descriptor, "w", encoding="utf-8") as file:
+            file.write(text)
+    except OSError:
+        raise NotesError("The detailed report could not be written.") from None
