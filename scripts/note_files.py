@@ -1,7 +1,7 @@
 """List the trading note files of a local folder, read-only.
 
 The parsers only see NoteFile objects, so another source, such as Google Drive
-(issue #25), can replace read_folder without changing them.
+(note_drive.py), can replace read_folder without changing them.
 """
 
 import os
@@ -23,6 +23,11 @@ class NotesError(Exception):
 class NoteFile:
     name: str  # Path inside the notes folder. Only the local detailed report shows it.
     read: Callable[[], bytes]
+    readable: bool = True  # False for files with no content to read, like Drive shortcuts.
+
+
+def is_noise(name):
+    return name.lower() in NOISE_NAMES or name.lower().endswith(NOISE_SUFFIX)
 
 
 def read_folder(folder):
@@ -39,7 +44,7 @@ def read_folder(folder):
         if any(Path(directory, name).is_symlink() for name in subfolders):
             raise NotesError("The notes folder contains a linked subfolder, which is not followed.")
         for name in names:
-            if name.lower() in NOISE_NAMES or name.lower().endswith(NOISE_SUFFIX):
+            if is_noise(name):
                 continue
             path = Path(directory, name)
             relative = unicodedata.normalize("NFC", path.relative_to(root).as_posix())

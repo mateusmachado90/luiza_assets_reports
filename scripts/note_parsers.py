@@ -56,6 +56,9 @@ def scan_files(files, is_excluded=lambda name: False):
         if is_excluded(file.name):
             scan.excluded.append(file.name)
             continue
+        if not file.readable:
+            scan.not_read.append(file.name)
+            continue
         is_pdf = file.name.lower().endswith(".pdf")
         try:
             data = file.read()

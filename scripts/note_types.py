@@ -47,7 +47,7 @@ class Scan:
 
     notes: list[Note] = field(default_factory=list)
     problems: list[tuple[str, str]] = field(default_factory=list)  # File name, reason.
-    not_read: list[str] = field(default_factory=list)  # Files that are not PDFs.
+    not_read: list[str] = field(default_factory=list)  # Not PDFs, or nothing to read.
     excluded: list[str] = field(default_factory=list)
     duplicates: list[str] = field(default_factory=list)
     pdfs: int = 0

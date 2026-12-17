@@ -46,7 +46,9 @@ It returns typed rows: dates, `Decimal` numbers, text or `None`.
 `scripts/ledger_summary.py` is a temporary proof of concept that prints totals
 from it.
 
-`scripts/check_notes.py` reads the PDF trading notes in `LUIZA_NOTES_DIR` with
+`scripts/check_notes.py` reads the PDF trading notes from the Google Drive
+folder in `LUIZA_NOTES_DRIVE_URL` (`scripts/note_drive.py`, same service
+account, `drive.readonly`), or from a local copy in `LUIZA_NOTES_DIR`, with
 deterministic parsers (`scripts/note_*.py`), and never with an LLM. A note that
 fails its own printed totals is a parsing problem, never a ledger error. It
 compares both directions and only alerts. Keep names and values out of its
@@ -61,9 +63,10 @@ uv run scripts/ledger_summary.py
 uv run scripts/check_notes.py
 uv run python -m unittest discover tests
 LUIZA_LIVE_TEST=1 uv run python -m unittest tests.test_live_sheet  # opt-in, real sheet
+LUIZA_LIVE_TEST=1 uv run python -m unittest tests.test_live_drive  # opt-in, real notes folder
 ```
 
-Never write the sheet URL or ID to any file in this folder, tracked or ignored,
-or to issues, PRs or logs. The setup is in the README.
+Never write the sheet or notes folder URL or ID to any file in this folder,
+tracked or ignored, or to issues, PRs or logs. The setup is in the README.
 
 Issue #6 sets up the project and replaces this section with real commands.
