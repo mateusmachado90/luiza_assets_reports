@@ -1,0 +1,98 @@
+"""End-to-end tests of the command, from generated PDFs to the report."""
+
+import io
+import os
+import sys
+import tempfile
+import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from pathlib import Path
+from unittest.mock import patch
+
+sys.path[:0] = [str(Path(__file__).parent), str(Path(__file__).parents[1] / "scripts")]
+
+import check_notes
+import notes_fixtures as fake
+from ledger_fixtures import row
+from ledger_source import LedgerError
+
+MATCHING = [
+    row("TEST3", 2, 10, "20.01", settlement="0.01"),
+    row("FAKE11", 1, 10, 10, category="RV-FII"),
+]
+
+
+class CommandTest(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.notes = Path(temporary.name, "notes")
+        self.notes.mkdir()
+        (self.notes / "PRIVATE-NAME.pdf").write_bytes(fake.make_pdf(fake.equity()))
+        self.report = Path(temporary.name, "state", "report.md")
+        self.env = {
+            "LUIZA_NOTES_DIR": str(self.notes),
+            "LUIZA_SHEET_URL": "synthetic",
+            "XDG_CONFIG_HOME": str(Path(temporary.name, "config")),  # Never the owner's own.
+        }
+
+    def run_command(self, rows=MATCHING, *args, error=None):
+        output = io.StringIO()
+        with (
+            patch.dict(os.environ, self.env),
+            patch.object(check_notes, "read_sheet", return_value=rows, side_effect=error),
+            redirect_stdout(output),
+            redirect_stderr(output),
+        ):
+            status = check_notes.main(["--report", str(self.report), *args])
+        return status, output.getvalue()
+
+    def test_nothing_to_report(self):
+        self.assertEqual(self.run_command()[0], 0)
+
+    def test_findings_keep_values_out_of_the_terminal(self):
+        status, output = self.run_command([row("ZZZZ3", 7, "12.34", "86.38")])
+        self.assertEqual(status, 1)
+        for private in ("ZZZZ3", "TEST3", "FAKE11", "12.34", "86.38", "PRIVATE-NAME", str(self.notes)):
+            self.assertNotIn(private, output)
+        report = self.report.read_text()
+        self.assertIn("ZZZZ3", report)
+        self.assertIn("PRIVATE-NAME.pdf", report)
+        self.assertEqual(self.report.stat().st_mode & 0o777, 0o600)
+
+    def test_notes_are_never_changed(self):
+        before = {path: path.read_bytes() for path in self.notes.iterdir()}
+        self.run_command([])
+        self.assertEqual({path: path.read_bytes() for path in self.notes.iterdir()}, before)
+
+    def test_an_unparsed_file_makes_the_check_incomplete(self):
+        (self.notes / "broken.pdf").write_bytes(b"%PDF broken")
+        status, output = self.run_command()
+        self.assertEqual(status, 2)
+        self.assertIn("INCOMPLETE", output)
+
+    def test_an_empty_folder_is_an_error(self):
+        (self.notes / "PRIVATE-NAME.pdf").unlink()
+        self.assertEqual(self.run_command()[0], 2)
+
+    def test_failures_exit_2_without_private_details(self):
+        self.assertEqual(self.run_command(error=LedgerError("The sheet was not found."))[0], 2)
+        status, output = self.run_command(error=ValueError("secret-value"))
+        self.assertEqual(status, 2)
+        self.assertNotIn("secret-value", output)
+
+    def test_report_is_refused_inside_the_repo_and_the_notes_folder(self):
+        repo = Path(check_notes.__file__).parents[1]
+        for target in (repo / "never-written.md", self.notes / "never-written.md"):
+            self.report = target
+            self.assertEqual(self.run_command()[0], 2)
+            self.assertFalse(target.exists())
+
+    def test_notes_only_does_not_need_the_sheet(self):
+        del self.env["LUIZA_SHEET_URL"]
+        self.assertEqual(self.run_command([], "--notes-only")[0], 0)
+        self.assertFalse(self.report.exists())
+
+
+if __name__ == "__main__":
+    unittest.main()

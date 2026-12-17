@@ -1,0 +1,169 @@
+"""Offline tests of matching and findings, with synthetic data only."""
+
+import sys
+import unittest
+from datetime import date
+from pathlib import Path
+
+sys.path[:0] = [str(Path(__file__).parent), str(Path(__file__).parents[1] / "scripts")]
+
+from ledger_fixtures import cdb, cdb_row, note, row, trade
+from note_findings import (
+    AMBIGUOUS,
+    CONVENTION,
+    DIFFERS,
+    INVALID,
+    MISSING,
+    NO_NOTE,
+    SUB_CENT,
+    build_findings,
+)
+from note_ledger import read_ledger
+from note_matching import match_all
+from note_types import FUND, SELL, TREASURY, WITHHOLDING
+
+LATER = date(2029, 1, 5)
+BOND = {"kind": TREASURY, "symbol": "Tesouro Teste 2040"}
+BOND_ROW = {"ticker": "Tesouro Teste 2040", "category": "RF-NTN-B"}
+FUND_TRADE = {"kind": FUND, "symbol": "FUNDO TESTE REF DI"}
+FUND_ROW = {"ticker": "Fundo Teste Ref DI", "category": "CX-Fundo-CDI"}
+
+
+def check(trades, rows):
+    ledger = read_ledger(rows)
+    notes = [note(*trades)] if trades else []
+    found = build_findings(ledger, match_all(notes, ledger.rows))
+    return [(item.category, item.rows, item.columns) for item in found]
+
+
+class BothDirectionsTest(unittest.TestCase):
+    def test_equal(self):
+        self.assertEqual(check([trade()], [row()]), [])
+
+    def test_missing_in_the_ledger(self):
+        self.assertEqual(check([trade()], []), [(MISSING, (), ())])
+
+    def test_no_note(self):
+        self.assertEqual(check([], [row()]), [(NO_NOTE, (2,), ())])
+
+    def test_a_duplicated_row_is_reported(self):
+        self.assertEqual(check([cdb()], [cdb_row(), cdb_row()]), [(NO_NOTE, (3,), ())])
+        self.assertEqual(check([trade()], [row(), row()]), [(DIFFERS, (2, 3), ("Qtde",))])
+
+    def test_a_repeated_trade_with_one_row_is_reported(self):
+        self.assertEqual(check([cdb(), cdb()], [cdb_row()]), [(MISSING, (), ())])
+
+    def test_come_cotas_is_missing_in_the_ledger(self):
+        taken = trade(quantity="0.5", gross=1, side=WITHHOLDING, **FUND_TRADE)
+        self.assertEqual(check([taken], []), [(MISSING, (), ("come-cotas",))])
+
+
+class EquityTest(unittest.TestCase):
+    def test_partial_fills(self):
+        fills = [trade(quantity=1, gross="10.00"), trade(quantity=1, gross="10.02")]
+        self.assertEqual(check(fills, [row(price="10.01", total="20.02")]), [])
+        self.assertEqual(check([trade()], [row(quantity=1, total=10), row(quantity=1, total=10)]), [])
+
+    def test_split_adjusted_quantity(self):
+        found = check([trade(quantity=1, gross=20)], [row(quantity=10, price=2)])
+        self.assertEqual(found, [(CONVENTION, (2,), ("Qtde",))])
+
+    def test_renamed_ticker(self):
+        found = check([trade("OLDX3")], [row()])
+        self.assertEqual(found, [(DIFFERS, (2,), ("Ticker",))])
+        found = check([trade("OLDX3")], [row(description="ex-OLDX3")])
+        self.assertEqual(found, [(CONVENTION, (2,), ("Ticker",))])
+
+    def test_note_without_tickers(self):
+        self.assertEqual(check([trade(None, description="EMPRESA FICTICIA ON")], [row()]), [])
+
+    def test_note_without_tickers_never_guesses(self):
+        fills = [trade(None, description="EMPRESA A ON"), trade(None, description="EMPRESA B ON")]
+        found = check(fills, [row("AAAA3"), row("BBBB3")])
+        self.assertEqual(found, [(AMBIGUOUS, (2, 3), ())])
+
+    def test_differences(self):
+        cases = {
+            ("Preço por cota",): row(price="10.01"),
+            ("Qtde",): row(quantity=3),
+            ("Data",): row(day=LATER),
+            ("Operação",): row(quantity=-2, total=-20, operation="Venda"),
+        }
+        for columns, ledger_row in cases.items():
+            with self.subTest(columns=columns):
+                self.assertEqual(check([trade()], [ledger_row]), [(DIFFERS, (2,), columns)])
+
+    def test_sale_with_a_positive_quantity(self):
+        found = check([trade(side=SELL)], [row(operation="Venda", total=-20)])
+        self.assertEqual(found, [(DIFFERS, (2,), ("Qtde",))])
+
+
+class OneTradeTest(unittest.TestCase):
+    def test_cdb(self):
+        self.assertEqual(check([cdb()], [cdb_row()]), [])
+
+    def test_code_in_the_description_decides(self):
+        rows = [cdb_row(description="CDB9OUTRO00"), cdb_row(description="CDB1TESTE00")]
+        self.assertEqual(check([cdb()], rows), [(NO_NOTE, (2,), ())])
+
+    def test_maturity_breaks_a_tie(self):
+        rows = [cdb_row(ticker="BANCO FICTICIO Venc. 09/09/2032 111% CDI"), cdb_row()]
+        self.assertEqual(check([cdb()], rows), [(NO_NOTE, (2,), ())])
+
+    def test_units_convention(self):
+        found = check([cdb(quantity=100, gross=100)], [cdb_row(quantity=1, price=100, total=100)])
+        self.assertEqual(found, [(CONVENTION, (2,), ("Qtde",))])
+
+    def test_other_issuer_is_reported(self):
+        found = check([cdb(issuer="BANCO DIVERSO")], [cdb_row()])
+        self.assertEqual(found, [(DIFFERS, (2,), ("Ticker",))])
+
+    def test_different_cdb_is_not_swallowed(self):
+        found = check([cdb(issuer="BANCO DIVERSO", gross=52)], [cdb_row()])
+        self.assertEqual(sorted(found), sorted([(MISSING, (), ()), (NO_NOTE, (2,), ())]))
+
+    def test_bond_one_cent_off(self):
+        bond = trade(quantity="0.02", gross="20.01", **BOND)
+        found = check([bond], [row(quantity="0.02", price=1000, total="20.00", **BOND_ROW)])
+        self.assertEqual(found, [(DIFFERS, (2,), ("Preço total",))])
+
+    def test_total_not_rounded_to_cents(self):
+        bond = trade(quantity="0.02", gross="20.01", **BOND)
+        found = check([bond], [row(quantity="0.02", price="1000.33", total="20.0066", **BOND_ROW)])
+        self.assertEqual(found, [(SUB_CENT, (2,), ("Preço total",))])
+
+    def test_bond_quantity_has_no_tolerance(self):
+        bond = trade(quantity="0.02", gross=20, **BOND)
+        found = check([bond], [row(quantity="0.03", total=20, **BOND_ROW)])
+        self.assertEqual(found, [(DIFFERS, (2,), ("Qtde",))])
+
+    def test_same_fund_trade_on_a_note_and_a_statement(self):
+        both = [
+            trade(quantity="10.00", gross=20, source="note.pdf", **FUND_TRADE),
+            trade(quantity="10.00345", gross=20, source="statement.pdf", **FUND_TRADE),
+        ]
+        self.assertEqual(check(both, [row(quantity="10.00345", **FUND_ROW)]), [])
+
+    def test_two_equal_fund_trades_in_one_statement(self):
+        both = [trade(quantity=10, gross=20, **FUND_TRADE) for _ in range(2)]
+        self.assertEqual(check(both, [row(quantity=10, **FUND_ROW)]), [(MISSING, (), ())])
+
+
+class LedgerTest(unittest.TestCase):
+    def test_caixinha_is_not_covered(self):
+        box = row("Caixinha Teste", category="CX-Fundo-CDI")
+        ledger = read_ledger([box, box | {"Categoria": None}])
+        self.assertEqual((ledger.rows, ledger.uncovered), ([], [2, 3]))
+
+    def test_rows_that_cannot_be_checked(self):
+        for column in ("Data", "Operação", "Ticker", "Categoria"):
+            with self.subTest(column=column):
+                self.assertEqual(check([], [row() | {column: None}]), [(INVALID, (2,), (column,))])
+
+    def test_row_numbers_count_blank_rows(self):
+        blank = dict.fromkeys(row())
+        self.assertEqual(check([], [blank, row()]), [(NO_NOTE, (3,), ())])
+
+
+if __name__ == "__main__":
+    unittest.main()

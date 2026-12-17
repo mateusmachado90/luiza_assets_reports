@@ -91,13 +91,32 @@ The folder is only read. Subfolders and file names don't matter.
 
 ```bash
 uv run scripts/ledger_summary.py                               # read the sheet
-uv run scripts/check_notes.py                                  # read the trading notes
+uv run scripts/check_notes.py                                  # check the sheet against the notes
+uv run scripts/check_notes.py --notes-only                     # only test that the notes can be read
 uv run python -m unittest discover tests                       # offline tests
 LUIZA_LIVE_TEST=1 uv run python -m unittest tests.test_live_sheet  # check the real sheet
 ```
 
 The live check compares every cell the tool reads with the text the sheet
 displays. It prints only row numbers, column names and counts.
+
+### Checking the ledger against the notes
+
+`check_notes.py` compares both directions: trades in the notes that are missing
+in the ledger, and ledger rows with no note. It only alerts, and never changes
+the sheet or the notes.
+
+- The terminal shows dates, row numbers, column names and counts, so it is safe
+  to paste in issues.
+- Names and values go to `~/.local/state/luiza-reports/notes-check.md`
+  (`--report <file>` changes that). It can't be written inside this repo or
+  inside the notes folder.
+- The exit status is 0 when there is nothing to report, 1 when there are
+  findings and 2 when the check is incomplete, for example because a PDF could
+  not be parsed.
+- Screenshots and other files that aren't PDFs are listed as not read.
+
+Caixinha has no notes, so its rows are counted as not covered.
 
 ## Contributing
 
