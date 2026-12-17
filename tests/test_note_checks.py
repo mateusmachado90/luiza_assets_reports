@@ -1,0 +1,157 @@
+"""Offline tests of the field checks and the private settings, with synthetic data only."""
+
+import json
+import sys
+import tempfile
+import unittest
+from decimal import Decimal
+from pathlib import Path
+
+sys.path[:0] = [str(Path(__file__).parent), str(Path(__file__).parents[1] / "scripts")]
+
+from ledger_fixtures import cdb, cdb_row, note, row, trade
+from note_config import Config, apply_acknowledgements, assign_ids, load_config
+from note_files import NotesError
+from note_findings import DIFFERS, build_findings
+from note_ledger import read_ledger
+from note_matching import match_all
+from note_types import SELL, TREASURY
+
+
+def findings(notes, rows, renames=None):
+    ledger = read_ledger(rows)
+    return build_findings(ledger, match_all(notes, ledger.rows, renames), renames, notes)
+
+
+def differences(notes, rows):
+    return [(found.rows, found.columns) for found in findings(notes, rows) if found.category == DIFFERS]
+
+
+class NoteTotalsTest(unittest.TestCase):
+    def test_fees_can_be_split_between_the_rows_in_any_way(self):
+        notes = [note(trade(), trade("FAKE11"), settlement="0.02")]
+        rows = [row(settlement="0.02", total="20.02"), row("FAKE11")]
+        self.assertEqual(differences(notes, rows), [])
+
+    def test_fee_that_the_note_does_not_have(self):
+        found = differences([note(trade())], [row(settlement="0.01", total="20.01")])
+        self.assertEqual(found, [((2,), ("Taxa liquidação", "Preço total"))])
+
+    def test_fee_in_the_wrong_column(self):
+        found = differences([note(trade(), settlement="0.01")], [row(exchange="0.01", total="20.01")])
+        self.assertEqual(found, [((2,), ("Taxa liquidação", "Taxa emolumentos"))])
+
+    def test_notes_of_the_same_day_are_checked_separately(self):
+        notes = [
+            note(trade(), settlement="0.01", identity="1"),
+            note(trade("FAKE11"), exchange="0.01", identity="2"),
+        ]
+        rows = [row(settlement="0.01", total="20.01"), row("FAKE11")]
+        self.assertEqual(differences(notes, rows), [((3,), ("Taxa emolumentos", "Preço total"))])
+
+    def test_notes_that_share_a_row_are_checked_together(self):
+        notes = [
+            note(trade(quantity=1, gross=10), settlement="0.01", identity="1"),
+            note(trade(quantity=1, gross=10), settlement="0.01", identity="2"),
+        ]
+        self.assertEqual(differences(notes, [row(settlement="0.02", total="20.02")]), [])
+
+    def test_a_note_with_a_missing_trade_is_not_blamed_for_fees(self):
+        notes = [note(trade(), trade("FAKE11"), settlement="0.02")]
+        self.assertEqual(differences(notes, [row()]), [])
+
+    def test_total_that_does_not_follow_the_columns(self):
+        self.assertEqual(differences([note(trade())], [row(total=25)]), [((2,), ("Preço total",))])
+
+
+class FieldsTest(unittest.TestCase):
+    def test_day_trade(self):
+        self.assertEqual(
+            differences([note(trade(day_trade=True))], [row()]), [((2,), ("Operação",))]
+        )
+
+    def test_irrf(self):
+        sale = cdb(side=SELL, net=49, tax=Decimal(1))
+        right = cdb_row(operation="Venda", quantity=-50, total=-49, tax=1)
+        self.assertEqual(differences([note(sale)], [right]), [])
+        self.assertEqual(differences([note(sale)], [right | {"IRRF": None}]), [((2,), ("IRRF",))])
+
+    def test_irrf_on_a_purchase(self):
+        self.assertEqual(differences([note(trade())], [row(tax="0.001")]), [((2,), ("IRRF",))])
+
+    def test_fee_on_a_row_that_has_none(self):
+        found = differences([note(cdb())], [cdb_row(settlement="0.01")])
+        self.assertEqual(found, [((2,), ("Taxa liquidação",))])
+
+    def test_treasury_unit_price(self):
+        bond = trade("Tesouro Teste 2040", "0.02", "20.01", kind=TREASURY, price=Decimal("1000.5"))
+        wrong = row("Tesouro Teste 2040", "0.02", "1000.1", "20.01", category="RF-NTN-B")
+        self.assertEqual(differences([note(bond)], [wrong]), [((2,), ("Preço por cota",))])
+
+    def test_cdb_unit_price(self):
+        self.assertEqual(differences([note(cdb())], [cdb_row(price=2)]), [((2,), ("Preço por cota",))])
+
+    def test_cdb_maturity(self):
+        wrong = cdb_row(ticker="BANCO FICTICIO Venc. 03/01/2031 111% CDI")
+        self.assertEqual(differences([note(cdb())], [wrong]), [((2,), ("Ticker",))])
+
+    def test_cdb_issuer_when_the_code_matches(self):
+        wrong = cdb_row(ticker="OUTRO EMISSOR", description="CDB1TESTE00")
+        self.assertEqual(differences([note(cdb())], [wrong]), [((2,), ("Ticker",))])
+
+    def test_cdb_rate(self):
+        found = differences([note(cdb(rates=(Decimal(119),)))], [cdb_row()])
+        self.assertEqual(found, [((2,), ("Ticker",))])
+
+
+class ConfigTest(unittest.TestCase):
+    def load(self, text):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder, "notes.json")
+            path.write_text(text)
+            return load_config(path)
+
+    def test_no_file_is_fine(self):
+        self.assertEqual(load_config(Path("/nonexistent/notes.json")), Config())
+
+    def test_valid_file(self):
+        data = {"exclude": ["a/*"], "renames": {"OLDX3": "TEST3"}, "acknowledged": ["abc"]}
+        self.assertEqual(self.load(json.dumps(data)), Config(**data))
+
+    def test_invalid_files(self):
+        for text in ("{", "[]", '{"exclud": []}', '{"exclude": "a.pdf"}', '{"renames": {"A": 1}}'):
+            with self.subTest(text=text), self.assertRaises(NotesError):
+                self.load(text)
+
+    def test_exclusion_of_names_with_brackets(self):
+        config = Config(exclude=["2029/note[01].pdf", "other/*"])
+        self.assertTrue(config.is_excluded("2029/note[01].pdf"))
+        self.assertTrue(config.is_excluded("other/x.pdf"))
+        self.assertFalse(config.is_excluded("2029/note[02].pdf"))
+
+    def test_renames(self):
+        renamed = [note(trade("OLDX3"))]
+        self.assertEqual(findings(renamed, [row()], {"OLDX3": "TEST3"}), [])
+
+
+class AcknowledgementTest(unittest.TestCase):
+    def ids(self, rows):
+        found = findings([], rows)
+        assign_ids(found)
+        return found
+
+    def test_id_survives_moved_rows_but_not_changed_values(self):
+        [before] = self.ids([row()])
+        [moved] = self.ids([dict.fromkeys(row()), row()])
+        [changed] = self.ids([row(quantity=3, total=30)])
+        self.assertEqual(before.id, moved.id)
+        self.assertNotEqual(before.id, changed.id)
+
+    def test_identical_findings_need_their_own_acknowledgement(self):
+        first, second = found = self.ids([row(), row()])
+        self.assertEqual(apply_acknowledgements(found, [first.id, "old"]), 1)
+        self.assertEqual((first.acknowledged, second.acknowledged), (True, False))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -32,14 +32,14 @@ def coverage(scan):
     return "\n".join(lines)
 
 
-def summary(scan, ledger, result, findings):
+def summary(scan, ledger, result, findings, stale=0):
     matched = Counter(row.kind for match in result.matches for row in match.rows)
     totals = Counter(row.kind for row in ledger.rows)
     lines = [coverage(scan), "", "Ledger rows matched with a note:"]
     lines += [f"  {kind}: {matched[kind]} of {totals[kind]}" for kind in sorted(totals)]
     lines.append(f"  not covered (Caixinha): {len(ledger.uncovered)}")
     for category in (*ALERTS, CONVENTION):
-        group = [found for found in findings if found.category == category]
+        group = [f for f in findings if f.category == category and not f.acknowledged]
         lines += ["", f"{category}: {len(group)}"]
         if category in (NO_NOTE, SUB_CENT):  # Long lists, shown as row numbers per kind.
             for kind in sorted({found.kind for found in group}):
@@ -47,6 +47,9 @@ def summary(scan, ledger, result, findings):
                 lines.append(f"  {kind}: rows {numbers}")
         elif category != CONVENTION:  # Conventions are only in the detailed report.
             lines += [f"  {safe_line(found)}" for found in group]
+    lines += ["", f"Acknowledged, not alerted: {sum(found.acknowledged for found in findings)}"]
+    if stale:
+        lines.append(f"Acknowledgements that no longer apply: {stale}")
     return "\n".join(lines)
 
 
@@ -64,11 +67,15 @@ def details(scan, findings):
         "",
         "Private: this file has real values. Don't commit or paste it anywhere public.",
     ]
-    for category in (*ALERTS, CONVENTION):
-        group = [found for found in findings if found.category == category]
-        lines += ["", f"## {category} ({len(group)})", ""]
+    sections = [
+        (category, [f for f in findings if f.category == category and not f.acknowledged])
+        for category in (*ALERTS, CONVENTION)
+    ]
+    sections.append(("Acknowledged", [found for found in findings if found.acknowledged]))
+    for title, group in sections:
+        lines += ["", f"## {title} ({len(group)})", ""]
         for found in group:
-            lines.append(f"- {safe_line(found)}")
+            lines.append(f"- {safe_line(found)} [id `{found.id}`]")
             if found.detail:
                 lines.append(f"  - {found.detail}")
             lines += [f"  - file: `{source}`" for source in found.sources]

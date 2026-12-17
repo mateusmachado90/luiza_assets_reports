@@ -145,12 +145,16 @@ def match_equity(trades, rows, renames, result):
     ]
 
 
+def same_issuer(trade, row):
+    issuer = {word for word in words(trade.issuer) if len(word) > 1} - GENERIC_ISSUER_WORDS
+    return bool(issuer & set(words(row.ticker)))
+
+
 def same_instrument(trade, row):
     if trade.kind == CDB:
         if code := CDB_CODE.search(row.description):  # The code decides when the row has it.
             return code[0] == trade.code
-        issuer = {word for word in words(trade.issuer) if len(word) > 1} - GENERIC_ISSUER_WORDS
-        return bool(issuer & set(words(row.ticker)))
+        return same_issuer(trade, row)
     if trade.kind == TREASURY:
         return words(trade.symbol) == words(row.ticker)
     return words(trade.symbol or "")[:3] == words(row.ticker)[:3]

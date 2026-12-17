@@ -50,7 +50,8 @@ from it.
 deterministic parsers (`scripts/note_*.py`), and never with an LLM. A note that
 fails its own printed totals is a parsing problem, never a ledger error. It
 compares both directions and only alerts. Keep names and values out of its
-terminal output: they belong in the private report.
+terminal output: they belong in the private report. Holdings-specific
+settings, such as exclusions and renames, go in the private config, not in code.
 
 Dependencies are declared in `pyproject.toml` and locked in `uv.lock`;
 add new ones with `uv add`.

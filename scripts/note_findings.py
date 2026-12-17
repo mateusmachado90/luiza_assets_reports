@@ -4,6 +4,7 @@ import re
 from dataclasses import dataclass
 from datetime import date
 
+from note_fields import check_match, check_note_totals, plain
 from note_matching import Group, is_multiple, same_instrument, same_quantity
 from note_text import CENT
 from note_types import CDB, EQUITY, WITHHOLDING
@@ -27,10 +28,8 @@ class Finding:
     columns: tuple[str, ...] = ()
     detail: str = ""  # Values and names. Only the local detailed report shows it.
     sources: tuple[str, ...] = ()
-
-
-def plain(value):
-    return "blank" if value is None else f"{value.normalize():f}"
+    id: str = ""
+    acknowledged: bool = False
 
 
 def describe_trade(trade):
@@ -48,7 +47,7 @@ def sources_of(trades):
     return tuple(sorted({trade.source for trade in trades}))
 
 
-def build_findings(ledger, result, renames=None):
+def build_findings(ledger, result, renames=None, notes=()):
     findings = [
         Finding(INVALID, day, "", (number,), (column,), f"'{column}' is blank or unknown")
         for number, day, column in ledger.invalid
@@ -67,22 +66,38 @@ def build_findings(ledger, result, renames=None):
             detail="; ".join([*map(describe_trade, trades), *map(describe_row, rows)]),
             sources=sources_of(trades),
         ))  # fmt: skip
+    differences = {}  # By rows, so each set of rows gets one finding.
     for match in result.matches:
         compare = compare_equity if match.trades[0].kind == EQUITY else compare_single
         errors, conventions = compare(match, renames or {})
+        for column, text in check_match(match).items():
+            errors[column] = f"{errors[column]}; {text}" if column in errors else text
         unrounded = {}
         if len(match.rows) == len(match.trades) == 1 and is_only_unrounded(*match.trades, *match.rows):
             if total := errors.pop("Preço total", None):
                 unrounded["Preço total"] = total
-        for category, found in ((DIFFERS, errors), (SUB_CENT, unrounded), (CONVENTION, conventions)):
+        if errors:
+            differences[tuple(match.rows)] = (match.trades, errors)
+        for category, found in ((SUB_CENT, unrounded), (CONVENTION, conventions)):
             if found:
-                findings.append(Finding(
-                    category, match.rows[0].day, match.rows[0].kind,
-                    tuple(row.number for row in match.rows), tuple(found),
-                    "; ".join([match.rows[0].ticker, *(f"{c}: {text}" for c, text in found.items())]),
-                    sources_of(match.trades),
-                ))  # fmt: skip
+                findings.append(difference(category, match.trades, match.rows, found))
+    for trades, rows, errors in check_note_totals(notes, result.matches):
+        known = differences.get(tuple(rows), (trades, {}))[1]
+        for column, text in errors.items():
+            known[column] = f"{known[column]}; {text}" if column in known else text
+        differences[tuple(rows)] = (trades, known)
+    for rows, (trades, errors) in differences.items():
+        findings.append(difference(DIFFERS, trades, rows, errors))
     return sorted(findings, key=lambda found: (found.rows[:1] or (0,), found.day or date.min))
+
+
+def difference(category, trades, rows, found):
+    tickers = ", ".join(dict.fromkeys(row.ticker for row in rows))
+    return Finding(
+        category, rows[0].day, rows[0].kind, tuple(row.number for row in rows), tuple(found),
+        "; ".join([tickers, *(f"{column}: {text}" for column, text in found.items())]),
+        sources_of(trades),
+    )  # fmt: skip
 
 
 def is_only_unrounded(trade, row):
@@ -107,6 +122,8 @@ def compare_equity(match, renames):
     trade, rows = match.trades[0], match.rows
     note, ledger = Group(match.trades), Group(rows)
     errors, conventions = compare_common(trade, rows), {}
+    if not trade.symbol:
+        conventions["Ticker"] = f"not checked, the note only prints a name: {trade.description}"
     if trade.symbol and renames.get(trade.symbol, trade.symbol) != ledger.symbol:
         text = f"ledger {ledger.symbol}, note {trade.symbol}"
         # A description like "ex-ABCD11" records a rename.
