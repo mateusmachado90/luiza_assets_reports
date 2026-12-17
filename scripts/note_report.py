@@ -18,7 +18,7 @@ REPO = Path(__file__).resolve().parents[1]
 def coverage(scan):
     lines = [
         f"PDF files:        {scan.pdfs}",
-        f"Not PDF, unread:  {len(scan.not_read)}",
+        f"Not read:         {len(scan.not_read)} (not PDF, or a Drive shortcut or Google file)",
         f"Excluded files:   {len(scan.excluded)}",
         f"Duplicate notes:  {len(scan.duplicates)}",
     ]
@@ -93,10 +93,14 @@ def default_report_path():
     return Path(state) / "luiza-reports" / "notes-check.md"
 
 
-def report_destination(path, notes_folder):
+def report_destination(path, notes_folder=None):
+    """notes_folder is the local notes folder, or None when the notes come from Drive."""
     target = Path(path).expanduser().resolve()
-    for forbidden, name in ((REPO, "this repo"), (Path(notes_folder).expanduser().resolve(), "the notes folder")):
-        if target.is_relative_to(forbidden):
+    forbidden = [(REPO, "this repo")]
+    if notes_folder:
+        forbidden.append((Path(notes_folder).expanduser().resolve(), "the notes folder"))
+    for folder, name in forbidden:
+        if target.is_relative_to(folder):
             raise NotesError(f"The detailed report can't be written inside {name}.")
     return target
 

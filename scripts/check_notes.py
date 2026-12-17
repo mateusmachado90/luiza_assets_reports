@@ -1,5 +1,8 @@
 """Check the ledger against the trading notes, in both directions. Alert only.
 
+The notes come from the Google Drive folder in LUIZA_NOTES_DRIVE_URL or, when
+that is not set, from the local folder in LUIZA_NOTES_DIR.
+
 Never writes to the sheet or to the notes folder. The terminal output has only
 dates, row numbers, column names and counts. Names and values go to a private
 report outside the repo.
@@ -20,7 +23,8 @@ import sys
 
 from ledger_source import LedgerError, read_sheet
 from note_config import apply_acknowledgements, assign_ids, config_path, load_config
-from note_files import NotesError, read_folder
+from note_drive import read_drive
+from note_files import NotesError, prefetched, read_folder
 from note_findings import ALERTS, build_findings
 from note_ledger import read_ledger
 from note_matching import match_all
@@ -43,14 +47,27 @@ def required_setting(name):
     raise NotesError(f"Set {name}. See README.md.")
 
 
+def notes_source():
+    """Return the source's name, its local folder (None for Drive) and its reader."""
+    if drive_url := os.environ.get("LUIZA_NOTES_DRIVE_URL"):
+        return "Google Drive", None, lambda: read_drive(drive_url)
+    if folder := os.environ.get("LUIZA_NOTES_DIR"):
+        return "local folder", folder, lambda: read_folder(folder)
+    raise NotesError("Set LUIZA_NOTES_DRIVE_URL (or LUIZA_NOTES_DIR for a local copy). See README.md.")
+
+
 def run(args):
-    folder = required_setting("LUIZA_NOTES_DIR")
+    source, folder, read_notes = notes_source()
     target = url = None
     if not args.notes_only:  # Fail before the slow part.
         url = required_setting("LUIZA_SHEET_URL")
         target = report_destination(args.report or default_report_path(), folder)
     config = load_config(config_path())
-    scan = scan_files(read_folder(folder), config.is_excluded)
+    print(f"Notes source:     {source}", flush=True)
+    files = read_notes()
+    print(f"Files listed:     {len(files)}", flush=True)
+    with prefetched(files, config.is_excluded) as files:
+        scan = scan_files(files, config.is_excluded)
     if not scan.pdfs:
         raise NotesError("The notes folder has no PDF files.")
     if args.notes_only:

@@ -5,7 +5,8 @@ Generates performance reports on a specific investment portfolio.
 
 - Linux or macOS, with `bash`, `curl` and `git`. On Windows, use WSL.
 - A Google account that can use Google Cloud. The free tier is enough.
-- Access to the ledger spreadsheet, to share it with the service account.
+- Access to the ledger spreadsheet and to the trading notes folder in Google
+  Drive, to share them with the service account.
 
 ## Setup
 
@@ -33,11 +34,11 @@ keep it in sync with `uv.lock` automatically.
 
 ### 3. Get a service account key
 
-The ledger stays private. The tool reads it as a Google service account with
-read-only access:
+The ledger and the trading notes stay private. The tool reads them as a Google
+service account with read-only access:
 
 1. In the Google Cloud console, create a project, enable the Google Sheets API
-   and create a service account. It needs no roles.
+   and the Google Drive API, and create a service account. It needs no roles.
 2. Create a JSON key for the service account and save it outside this repo:
 
    ```bash
@@ -75,17 +76,30 @@ Load it in every new terminal by adding this line to `~/.bashrc`:
 . ~/.config/luiza-reports/env
 ```
 
-### 5. Point the tool at the trading notes (optional)
+### 5. Share the trading notes folder (optional)
 
-The note checker reads a local copy of the Google Drive folder that holds the
-trading notes (live access is issue #25). Keep the copy in `temp/`, which is
-ignored, or outside this repo, and add its path to the same env file:
+The note checker reads the broker's trading notes (PDFs) from a Google Drive
+folder, with the same service account and the `drive.readonly` scope:
 
-```bash
-export LUIZA_NOTES_DIR="<folder with the trading notes>"
-```
+1. Check that the Google Drive API is enabled in the service account's project
+   (APIs & Services → Library → Google Drive API → Enable).
+2. In Google Drive, share the top folder of the notes with the service
+   account's email as a **Viewer**, without notifying. Subfolders are included.
+   Folders in shared drives work too.
+3. Open the folder in the browser and add its URL to the same env file. Like
+   the sheet URL, it must never be stored in this repo:
 
-The folder is only read. Subfolders and file names don't matter.
+   ```bash
+   export LUIZA_NOTES_DRIVE_URL="<URL of the notes folder>"
+   ```
+
+The folder is only read. Subfolders and file names don't matter. Shortcuts and
+Google Docs or Sheets in the folder are listed as not read.
+
+To check a local copy of the folder instead, leave `LUIZA_NOTES_DRIVE_URL`
+unset and set `LUIZA_NOTES_DIR` to the copy's path, outside this repo or in
+`temp/`. When both are set, Drive is used. The checker's first line says which
+source it read.
 
 ## Usage
 
@@ -95,10 +109,14 @@ uv run scripts/check_notes.py                                  # check the sheet
 uv run scripts/check_notes.py --notes-only                     # only test that the notes can be read
 uv run python -m unittest discover tests                       # offline tests
 LUIZA_LIVE_TEST=1 uv run python -m unittest tests.test_live_sheet  # check the real sheet
+LUIZA_LIVE_TEST=1 uv run python -m unittest tests.test_live_drive  # read the real notes folder
 ```
 
-The live check compares every cell the tool reads with the text the sheet
-displays. It prints only row numbers, column names and counts.
+The live sheet check compares every cell the tool reads with the text the sheet
+displays. It prints only row numbers, column names and counts. The live Drive
+check downloads every file in the notes folder and, if `LUIZA_NOTES_DIR` is
+also set, checks that the local copy has the same contents. It prints only
+counts.
 
 ### Checking the ledger against the notes
 
@@ -114,6 +132,11 @@ the sheet or the notes.
 - The exit status is 0 when there is nothing to report, 1 when there are
   findings and 2 when the check is incomplete, for example because a PDF could
   not be parsed.
+- From Drive, an incomplete folder listing or download stops the check with
+  exit status 2, so that missing files never look like missing notes. Every
+  download is checked against Drive's checksum. Nothing is cached on disk.
+- Two files with the same name in one Drive folder are both read. The report
+  shows them with their Drive ID in brackets after the name.
 - Screenshots and other files that aren't PDFs are listed as not read.
 
 Caixinha has no notes, so its rows are counted as not covered.

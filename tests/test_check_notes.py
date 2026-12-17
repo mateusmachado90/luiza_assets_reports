@@ -15,6 +15,7 @@ import check_notes
 import notes_fixtures as fake
 from ledger_fixtures import row
 from ledger_source import LedgerError
+from note_files import NoteFile
 
 MATCHING = [
     row("TEST3", 2, 10, "20.01", settlement="0.01"),
@@ -24,6 +25,12 @@ MATCHING = [
 
 class CommandTest(unittest.TestCase):
     def setUp(self):
+        environment = patch.dict(os.environ)
+        environment.start()
+        self.addCleanup(environment.stop)
+        # The owner's real settings must never be used by these tests.
+        for name in ("LUIZA_NOTES_DRIVE_URL", "LUIZA_NOTES_DIR", "LUIZA_SHEET_URL"):
+            os.environ.pop(name, None)
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         self.notes = Path(temporary.name, "notes")
@@ -108,6 +115,25 @@ class CommandTest(unittest.TestCase):
             self.report = target
             self.assertEqual(self.run_command()[0], 2)
             self.assertFalse(target.exists())
+
+    def test_drive_is_used_when_set(self):
+        self.env["LUIZA_NOTES_DRIVE_URL"] = "synthetic-drive-folder"
+        files = [NoteFile("PRIVATE-NAME.pdf", lambda: fake.make_pdf(fake.equity()))]
+        with patch.object(check_notes, "read_drive", return_value=files) as read_drive:
+            status, output = self.run_command()
+        read_drive.assert_called_once_with("synthetic-drive-folder")
+        self.assertEqual(status, 0)
+        self.assertIn("Notes source:     Google Drive", output)
+        self.assertNotIn("synthetic-drive-folder", output)
+
+    def test_local_folder_is_named_in_the_output(self):
+        self.assertIn("Notes source:     local folder", self.run_command()[1])
+
+    def test_no_notes_source_is_an_error(self):
+        del self.env["LUIZA_NOTES_DIR"]
+        status, output = self.run_command()
+        self.assertEqual(status, 2)
+        self.assertIn("LUIZA_NOTES_DRIVE_URL", output)
 
     def test_notes_only_does_not_need_the_sheet(self):
         del self.env["LUIZA_SHEET_URL"]
