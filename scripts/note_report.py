@@ -10,7 +10,7 @@ from collections import Counter
 from pathlib import Path
 
 from note_files import NotesError
-from note_findings import ALERTS, CONVENTION, NO_NOTE, SUB_CENT
+from note_findings import ALERTS, CONVENTION, NO_NOTE, SUB_CENT, SUBSCRIPTION
 
 REPO = Path(__file__).resolve().parents[1]
 # The only folders of the repo where private files may be written. Both are in .gitignore.
@@ -40,10 +40,10 @@ def summary(scan, ledger, result, findings, stale=0):
     lines = [coverage(scan), "", "Ledger rows matched with a note:"]
     lines += [f"  {kind}: {matched[kind]} of {totals[kind]}" for kind in sorted(totals)]
     lines.append(f"  not covered (Caixinha): {len(ledger.uncovered)}")
-    for category in (*ALERTS, CONVENTION):
+    for category in (*ALERTS, SUBSCRIPTION, CONVENTION):
         group = [f for f in findings if f.category == category and not f.acknowledged]
         lines += ["", f"{category}: {len(group)}"]
-        if category in (NO_NOTE, SUB_CENT):  # Long lists, shown as row numbers per kind.
+        if category in (NO_NOTE, SUB_CENT, SUBSCRIPTION):  # Long lists, shown as row numbers per kind.
             for kind in sorted({found.kind for found in group}):
                 numbers = ", ".join(str(n) for found in group if found.kind == kind for n in found.rows)
                 lines.append(f"  {kind}: rows {numbers}")
@@ -71,7 +71,7 @@ def details(scan, findings):
     ]
     sections = [
         (category, [f for f in findings if f.category == category and not f.acknowledged])
-        for category in (*ALERTS, CONVENTION)
+        for category in (*ALERTS, SUBSCRIPTION, CONVENTION)
     ]
     sections.append(("Acknowledged", [found for found in findings if found.acknowledged]))
     for title, group in sections:

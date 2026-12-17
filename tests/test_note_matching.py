@@ -11,12 +11,14 @@ sys.path[:0] = [str(Path(__file__).parent), str(Path(__file__).parents[1] / "scr
 from ledger_fixtures import cdb, cdb_row, note, row, trade
 from note_findings import (
     AMBIGUOUS,
+    BAD_SUBSCRIPTION,
     CONVENTION,
     DIFFERS,
     INVALID,
     MISSING,
     NO_NOTE,
     SUB_CENT,
+    SUBSCRIPTION,
     build_findings,
 )
 from note_ledger import read_ledger
@@ -114,6 +116,38 @@ class EquityTest(unittest.TestCase):
 
     def test_sale_with_a_positive_quantity(self):
         found = check([trade(side=SELL)], [row(operation="Venda", total=-20)])
+        self.assertEqual(found, [(DIFFERS, (2,), ("Qtde",))])
+
+
+class SubscriptionTest(unittest.TestCase):
+    def fii(self, description="Subscrição FAKE13", **values):
+        return row("FAKE11", **{"category": "RV-FII", "description": description, **values})
+
+    def test_no_note_is_expected(self):
+        for description in ("Subscrição FAKE13", "Sobras de subscrição FAKE14", "SUBSCRICAO 3a emissão"):
+            with self.subTest(description=description):
+                self.assertEqual(check([], [self.fii(description)]), [(SUBSCRIPTION, (2,), ())])
+
+    def test_other_rows_without_a_note_still_alert(self):
+        for description in (None, "Compra FAKE11", "Sem subscrições"):  # Only the exact word marks it.
+            with self.subTest(description=description):
+                self.assertEqual(check([], [self.fii(description)]), [(NO_NOTE, (2,), ())])
+
+    def test_unexpected_values_alert(self):
+        cases = {
+            ("Taxa liquidação",): self.fii(settlement="0.01", total="20.01"),
+            ("Taxa emolumentos",): self.fii(exchange="0.01", total="20.01"),
+            ("Preço total",): self.fii(total="20.50"),
+            ("Qtde",): self.fii(quantity="2.5", total=25),
+            ("Operação", "Qtde"): self.fii(operation="Venda", quantity=-2, total=-20),
+        }
+        for columns, ledger_row in cases.items():
+            with self.subTest(columns=columns):
+                self.assertEqual(check([], [ledger_row]), [(BAD_SUBSCRIPTION, (2,), columns)])
+
+    def test_a_marked_row_with_a_note_is_checked_against_it(self):
+        self.assertEqual(check([trade("FAKE11")], [self.fii()]), [])
+        found = check([trade("FAKE11")], [self.fii(quantity=3, total=30)])
         self.assertEqual(found, [(DIFFERS, (2,), ("Qtde",))])
 
 
