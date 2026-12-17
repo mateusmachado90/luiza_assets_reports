@@ -75,10 +75,23 @@ Load it in every new terminal by adding this line to `~/.bashrc`:
 . ~/.config/luiza-reports/env
 ```
 
+### 5. Point the tool at the trading notes (optional)
+
+The note checker reads a local copy of the Google Drive folder that holds the
+trading notes (live access is issue #25). Keep the copy in `temp/`, which is
+ignored, or outside this repo, and add its path to the same env file:
+
+```bash
+export LUIZA_NOTES_DIR="<folder with the trading notes>"
+```
+
+The folder is only read. Subfolders and file names don't matter.
+
 ## Usage
 
 ```bash
 uv run scripts/ledger_summary.py                               # read the sheet
+uv run scripts/check_notes.py                                  # read the trading notes
 uv run python -m unittest discover tests                       # offline tests
 LUIZA_LIVE_TEST=1 uv run python -m unittest tests.test_live_sheet  # check the real sheet
 ```
