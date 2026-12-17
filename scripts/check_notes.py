@@ -24,7 +24,7 @@ import sys
 from ledger_source import LedgerError, read_sheet
 from note_config import apply_acknowledgements, assign_ids, config_path, load_config
 from note_drive import read_drive
-from note_files import NotesError, read_folder
+from note_files import NotesError, prefetched, read_folder
 from note_findings import ALERTS, build_findings
 from note_ledger import read_ledger
 from note_matching import match_all
@@ -63,8 +63,11 @@ def run(args):
         url = required_setting("LUIZA_SHEET_URL")
         target = report_destination(args.report or default_report_path(), folder)
     config = load_config(config_path())
-    print(f"Notes source:     {source}")
-    scan = scan_files(read_notes(), config.is_excluded)
+    print(f"Notes source:     {source}", flush=True)
+    files = read_notes()
+    print(f"Files listed:     {len(files)}", flush=True)
+    with prefetched(files, config.is_excluded) as files:
+        scan = scan_files(files, config.is_excluded)
     if not scan.pdfs:
         raise NotesError("The notes folder has no PDF files.")
     if args.notes_only:

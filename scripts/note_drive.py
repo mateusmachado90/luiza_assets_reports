@@ -26,7 +26,8 @@ API = "https://www.googleapis.com/drive/v3/files"
 FOLDER = "application/vnd.google-apps.folder"
 GOOGLE_TYPES = "application/vnd.google-apps."  # Shortcuts, Docs, Sheets and other native files.
 ID = re.compile(r"[\w-]{10,}")
-LIST_FIELDS = "nextPageToken,incompleteSearch,files(id,name,mimeType,size,md5Checksum)"
+LIST_FIELDS = "nextPageToken,incompleteSearch,files(id,name,mimeType,size,md5Checksum,parents)"
+FOLDERS_PER_QUERY = 30  # Listing one folder per call took ~0.3 s each, with ~70 folders.
 # Shared drives need these flags. They change nothing for folders in My Drive.
 ALL_DRIVES = {"supportsAllDrives": "true"}
 RETRY_DELAYS = (2, 8)  # Seconds before each retry after a rate limit or server error.
@@ -55,17 +56,25 @@ def read_drive(folder_url, session=None):
     if folder.get("trashed"):
         raise NotesError("The notes folder is in the Drive trash.")
 
-    entries, pending, visited = [], [(root, PurePosixPath())], {root}
-    while pending:
-        folder_id, path = pending.pop()
-        for item in list_folder(session, folder_id):
-            name = unicodedata.normalize("NFC", item["name"])
-            if item["mimeType"] == FOLDER:
-                if item["id"] not in visited:  # A folder can be in two places.
-                    visited.add(item["id"])
-                    pending.append((item["id"], path / name))
-            elif not is_noise(name):
-                entries.append((item, (path / name).as_posix()))
+    # One level of the tree at a time, many folders per query.
+    entries, level, visited = [], {root: PurePosixPath()}, {root}
+    while level:
+        next_level = {}
+        folder_ids = list(level)
+        for start in range(0, len(folder_ids), FOLDERS_PER_QUERY):
+            chunk = folder_ids[start:start + FOLDERS_PER_QUERY]
+            for item in list_folders(session, chunk):
+                name = unicodedata.normalize("NFC", item["name"])
+                # An item in two listed folders is listed once, with both parents.
+                for parent in (p for p in item.get("parents", []) if p in chunk):
+                    path = level[parent] / name
+                    if item["mimeType"] == FOLDER:
+                        if item["id"] not in visited:  # A folder can be in two places.
+                            visited.add(item["id"])
+                            next_level[item["id"]] = path
+                    elif not is_noise(name):
+                        entries.append((item, path.as_posix()))
+        level = next_level
 
     # Drive allows two files with the same name in one folder. Keep both, apart by ID.
     paths = [path for _, path in entries]
@@ -81,11 +90,13 @@ def read_drive(folder_url, session=None):
     return sorted(files, key=lambda file: file.name)
 
 
-def list_folder(session, folder_id):
-    if not ID.fullmatch(folder_id):  # IDs go inside the query, so they must be plain.
-        raise NotesError("Google Drive returned an unexpected folder ID.")
+def list_folders(session, folder_ids):
+    """Return the items directly inside any of the folders, following pagination."""
+    if not all(ID.fullmatch(folder_id) for folder_id in folder_ids):
+        raise NotesError("Google Drive returned an unexpected folder ID.")  # IDs go in the query.
+    parents = " or ".join(f"'{folder_id}' in parents" for folder_id in folder_ids)
     params = {
-        "q": f"'{folder_id}' in parents and trashed = false",
+        "q": f"({parents}) and trashed = false",
         "fields": LIST_FIELDS,
         "pageSize": 1000,
         "includeItemsFromAllDrives": "true",

@@ -7,7 +7,9 @@ The parsers only see NoteFile objects, so another source, such as Google Drive
 import os
 import unicodedata
 from collections.abc import Callable
-from dataclasses import dataclass
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 # Files that operating systems and sync clients create next to the real ones.
@@ -28,6 +30,24 @@ class NoteFile:
 
 def is_noise(name):
     return name.lower() in NOISE_NAMES or name.lower().endswith(NOISE_SUFFIX)
+
+
+@contextmanager
+def prefetched(files, skip=lambda name: False, workers=8):
+    """Start reading the files in parallel, for slow sources like Drive.
+
+    Yields the files in the same order. Each read waits for its own download and
+    raises its own error. Skipped files are not read.
+    """
+    pool = ThreadPoolExecutor(workers)
+    try:
+        yield [
+            replace(file, read=pool.submit(file.read).result)
+            if file.readable and not skip(file.name) else file
+            for file in files
+        ]
+    finally:
+        pool.shutdown(cancel_futures=True)  # After an error, don't download the rest.
 
 
 def read_folder(folder):

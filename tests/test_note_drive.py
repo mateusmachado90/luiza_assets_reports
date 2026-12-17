@@ -1,6 +1,7 @@
 """Offline tests of the Google Drive notes source, with a fake API and synthetic files."""
 
 import hashlib
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -14,7 +15,7 @@ sys.path[:0] = [str(Path(__file__).parent), str(Path(__file__).parents[1] / "scr
 import note_drive
 import notes_fixtures as fake
 from note_drive import API, FOLDER, parse_folder_url, read_drive
-from note_files import NotesError
+from note_files import NoteFile, NotesError, prefetched
 from note_parsers import scan_files
 
 ROOT = "synthetic-root-folder-0001"
@@ -40,10 +41,11 @@ class FakeDrive:
 
     def __init__(self, tree, page_size=2, failures=None):
         self.tree, self.page_size, self.failures, self.calls = tree, page_size, failures or {}, []
-        self.items = {}
-        for children in tree.values():
+        self.items, self.parents = {}, {}
+        for parent, children in tree.items():
             for item in children:
                 self.items[item["id"]] = item
+                self.parents.setdefault(item["id"], []).append(parent)
         self.items[ROOT] = {"id": ROOT, "mimeType": FOLDER}
 
     def get(self, url, params, timeout):
@@ -53,10 +55,15 @@ class FakeDrive:
                 raise failure
             return failure
         if url == API:  # A listing.
-            parent = params["q"].split("'")[1]
-            children = self.tree.get(parent, [])
+            children = {}  # Like Drive, an item in two listed folders comes once.
+            for parent in re.findall(r"'([^']+)' in parents", params["q"]):
+                children.update((item["id"], item) for item in self.tree.get(parent, []))
+            children = list(children.values())
             start = int(params.get("pageToken", 0))
-            page = {"files": [meta(item) for item in children[start:start + self.page_size]]}
+            page = {"files": [
+                {**meta(item), "parents": self.parents[item["id"]]}
+                for item in children[start:start + self.page_size]
+            ]}
             if start + self.page_size < len(children):
                 page["nextPageToken"] = str(start + self.page_size)
             return FakeResponse(200, page)
@@ -139,6 +146,13 @@ class ReadDriveTest(unittest.TestCase):
                 self.assertIn("trashed = false", params["q"])
         self.assertEqual(note_drive.SCOPES, ["https://www.googleapis.com/auth/drive.readonly"])
 
+    def test_lists_many_folders_per_call(self):
+        tree = {ROOT: [folder(f"folder-id-{n:04}", f"f{n}") for n in range(40)]}
+        tree.update({f"folder-id-{n:04}": [file(f"file-id-{n:06}", "a.pdf")] for n in range(40)})
+        session = FakeDrive(tree, page_size=1000)
+        self.assertEqual(len(read_drive(URL, session)), 40)
+        self.assertEqual(sum(url == API for url, _ in session.calls), 3)  # The root, then 30 + 10.
+
     def test_downloads_only_on_read(self):
         session = FakeDrive(TREE)
         files = read_drive(URL, session)
@@ -212,6 +226,28 @@ class ReadDriveTest(unittest.TestCase):
             self.assertRaisesRegex(NotesError, "GOOGLE_APPLICATION_CREDENTIALS"),
         ):
             read_drive(URL)
+
+
+class PrefetchTest(unittest.TestCase):
+    def test_keeps_order_skips_and_errors(self):
+        reads = []
+
+        def reader(name):
+            def read():
+                reads.append(name)
+                if name == "bad":
+                    raise NotesError("incomplete")
+                return name.encode()
+            return read
+
+        files = [NoteFile(name, reader(name)) for name in ("a", "skipped", "bad", "b")]
+        files.append(NoteFile("shortcut", reader("shortcut"), readable=False))
+        with prefetched(files, lambda name: name == "skipped") as ready:
+            self.assertEqual([f.name for f in ready], ["a", "skipped", "bad", "b", "shortcut"])
+            self.assertEqual((ready[0].read(), ready[3].read()), (b"a", b"b"))
+            with self.assertRaisesRegex(NotesError, "incomplete"):
+                ready[2].read()
+        self.assertEqual(sorted(reads), ["a", "b", "bad"])
 
 
 if __name__ == "__main__":
