@@ -3,6 +3,7 @@
 import sys
 import unittest
 from datetime import date
+from decimal import Decimal
 from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).parent), str(Path(__file__).parents[1] / "scripts")]
@@ -23,10 +24,10 @@ from note_matching import match_all
 from note_types import FUND, SELL, TREASURY, WITHHOLDING
 
 LATER = date(2029, 1, 5)
-BOND = {"kind": TREASURY, "symbol": "Tesouro Teste 2040"}
+BOND = {"kind": TREASURY, "symbol": "Tesouro Teste 2040", "price": Decimal("1000.33")}
 BOND_ROW = {"ticker": "Tesouro Teste 2040", "category": "RF-NTN-B"}
 FUND_TRADE = {"kind": FUND, "symbol": "FUNDO TESTE REF DI"}
-FUND_ROW = {"ticker": "Fundo Teste Ref DI", "category": "CX-Fundo-CDI"}
+FUND_ROW = {"ticker": "Fundo Teste Ref DI", "category": "CX-Fundo-CDI", "price": 2}
 
 
 def check(trades, rows):
@@ -75,7 +76,8 @@ class EquityTest(unittest.TestCase):
         self.assertEqual(found, [(CONVENTION, (2,), ("Ticker",))])
 
     def test_note_without_tickers(self):
-        self.assertEqual(check([trade(None, description="EMPRESA FICTICIA ON")], [row()]), [])
+        found = check([trade(None, description="EMPRESA FICTICIA ON")], [row()])
+        self.assertEqual(found, [(CONVENTION, (2,), ("Ticker",))])  # Matched, but not verifiable.
 
     def test_note_without_tickers_never_guesses(self):
         fills = [trade(None, description="EMPRESA A ON"), trade(None, description="EMPRESA B ON")]
@@ -84,8 +86,8 @@ class EquityTest(unittest.TestCase):
 
     def test_differences(self):
         cases = {
-            ("Preço por cota",): row(price="10.01"),
-            ("Qtde",): row(quantity=3),
+            ("Preço por cota",): row(price="10.01", total="20.02"),
+            ("Qtde",): row(quantity=3, total=30),
             ("Data",): row(day=LATER),
             ("Operação",): row(quantity=-2, total=-20, operation="Venda"),
         }
@@ -124,7 +126,7 @@ class OneTradeTest(unittest.TestCase):
 
     def test_bond_one_cent_off(self):
         bond = trade(quantity="0.02", gross="20.01", **BOND)
-        found = check([bond], [row(quantity="0.02", price=1000, total="20.00", **BOND_ROW)])
+        found = check([bond], [row(quantity="0.02", price="1000.33", total="20.00", **BOND_ROW)])
         self.assertEqual(found, [(DIFFERS, (2,), ("Preço total",))])
 
     def test_total_not_rounded_to_cents(self):
@@ -134,7 +136,7 @@ class OneTradeTest(unittest.TestCase):
 
     def test_bond_quantity_has_no_tolerance(self):
         bond = trade(quantity="0.02", gross=20, **BOND)
-        found = check([bond], [row(quantity="0.03", total=20, **BOND_ROW)])
+        found = check([bond], [row(quantity="0.03", price="1000.33", total=20, **BOND_ROW)])
         self.assertEqual(found, [(DIFFERS, (2,), ("Qtde",))])
 
     def test_same_fund_trade_on_a_note_and_a_statement(self):

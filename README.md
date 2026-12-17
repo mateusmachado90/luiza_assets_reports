@@ -118,6 +118,31 @@ the sheet or the notes.
 
 Caixinha has no notes, so its rows are counted as not covered.
 
+Optional private settings go in `~/.config/luiza-reports/notes.json`:
+
+```json
+{
+  "exclude": ["folder/file.pdf", "other-folder/*"],
+  "renames": {"OLDX3": "NEWX3"},
+  "acknowledged": ["id from the detailed report"]
+}
+```
+
+- `exclude`: files that don't belong to this portfolio.
+- `renames`: tickers that changed, as printed in the notes and as in the ledger.
+- `acknowledged`: findings that shouldn't alert again. An ID survives moved rows,
+  but the finding alerts again if its values change.
+
+Limits of the check:
+
+- A note without tickers prints only company names, so the ticker of those rows
+  is not checked. The detailed report lists them.
+- A `Descrição` like `ex-OLDX3` is accepted as a rename.
+- Tesouro notes don't print the rate, so it is not checked.
+- Unit prices of CDB and fund rows are compared through quantity × price, to the
+  cent, because those notes round the unit price.
+- The category is only used to choose the kind of note.
+
 ## Contributing
 
 - This repo is public. Never commit ledger data, balances, generated reports or

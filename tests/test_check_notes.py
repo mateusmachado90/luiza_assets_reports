@@ -60,6 +60,27 @@ class CommandTest(unittest.TestCase):
         self.assertIn("PRIVATE-NAME.pdf", report)
         self.assertEqual(self.report.stat().st_mode & 0o777, 0o600)
 
+    def write_config(self, text):
+        folder = Path(self.env["XDG_CONFIG_HOME"], "luiza-reports")
+        folder.mkdir(parents=True)
+        (folder / "notes.json").write_text(text)
+
+    def test_acknowledged_findings_do_not_alert(self):
+        extra = [*MATCHING, row("ZZZZ3")]
+        self.assertEqual(self.run_command(extra)[0], 1)
+        finding_id = self.report.read_text().split("[id `")[1].split("`")[0]
+        self.write_config(f'{{"acknowledged": ["{finding_id}"]}}')
+        self.assertEqual(self.run_command(extra)[0], 0)
+
+    def test_excluded_files_are_not_parsed(self):
+        (self.notes / "broken.pdf").write_bytes(b"%PDF broken")
+        self.write_config('{"exclude": ["broken.pdf"]}')
+        self.assertEqual(self.run_command()[0], 0)
+
+    def test_invalid_config_is_incomplete(self):
+        self.write_config("{")
+        self.assertEqual(self.run_command()[0], 2)
+
     def test_notes_are_never_changed(self):
         before = {path: path.read_bytes() for path in self.notes.iterdir()}
         self.run_command([])
