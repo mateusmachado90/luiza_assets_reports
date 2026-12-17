@@ -13,6 +13,9 @@ OPERATIONS = {
     "Compra DayTrade": (BUY, True), "Venda DayTrade": (SELL, True),
 }  # fmt: skip
 CASH_BOX = "caixinha"  # Caixinha has no notes.
+# The owner writes this word in "Descrição" for units bought in a public offer
+# (subscrição, or sobras de subscrição). Brokers issue no trading note for them.
+SUBSCRIPTION = "SUBSCRICAO"
 
 
 @dataclass(eq=False)
@@ -38,6 +41,10 @@ class LedgerRow:
     @property
     def gross(self):
         return self.size * (self.price or Decimal(0))
+
+    @property
+    def subscription(self):
+        return SUBSCRIPTION in words(self.description)
 
 
 @dataclass

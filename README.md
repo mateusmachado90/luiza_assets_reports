@@ -142,6 +142,14 @@ the sheet or the notes.
 
 Caixinha has no notes, so its rows are counted as not covered.
 
+Units bought in a public offer (subscrição, or sobras de subscrição) have no
+trading note either. Write the word `subscrição` in `Descrição` (any case, with
+or without accents). Such a row with no note isn't reported as missing a note.
+It is listed as a subscription, and it alerts only if it doesn't look like a
+primary offer: a purchase of a whole, positive number of units, with no B3
+fees, and a total equal to quantity × price + fees + IRRF. If a note is found
+for it, it is checked against the note as usual.
+
 Ticker renames and splits are public market data, kept in this repo in
 `config/corporate_actions.json` (issue #36 may move them to a tab of the sheet):
 

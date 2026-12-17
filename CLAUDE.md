@@ -27,6 +27,8 @@ then the issue you're working on. Each issue lists its context and dependencies.
 - The ledger has no contributions column. Sales have negative quantity and total.
 - Portfolio return doesn't need dividend data, because reinvested income is
   already visible as purchases.
+- FII subscriptions have no trading note. The owner marks them with
+  `subscrição` in `Descrição`.
 
 ## Git
 

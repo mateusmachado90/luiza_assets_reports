@@ -8,7 +8,7 @@ from fractions import Fraction
 from note_fields import check_match, check_note_totals, plain
 from note_matching import Group, is_multiple, same_instrument, same_quantity
 from note_text import CENT
-from note_types import CDB, EQUITY, WITHHOLDING
+from note_types import BUY, CDB, EQUITY, WITHHOLDING
 
 MISSING = "In the notes, missing in the ledger"
 DIFFERS = "Differs from the note"
@@ -17,7 +17,9 @@ INVALID = "Row can't be checked"
 NO_NOTE = "In the ledger, no note found"
 SUB_CENT = "Same amount as the note, but not rounded to cents (#4)"
 CONVENTION = "Convention only, not an error"
-ALERTS = (MISSING, DIFFERS, AMBIGUOUS, INVALID, SUB_CENT, NO_NOTE)
+SUBSCRIPTION = "Subscription, no note expected"
+BAD_SUBSCRIPTION = "Subscription with unexpected values"
+ALERTS = (MISSING, DIFFERS, AMBIGUOUS, INVALID, SUB_CENT, NO_NOTE, BAD_SUBSCRIPTION)
 
 
 @dataclass
@@ -65,7 +67,13 @@ def build_findings(ledger, result, renames=None, notes=(), split_factor=no_split
             detail="; ".join(map(describe_trade, trades)), sources=sources_of(trades),
         ))  # fmt: skip
     for row in result.rows_only:
-        findings.append(Finding(NO_NOTE, row.day, row.kind, (row.number,), detail=describe_row(row)))
+        if row.subscription:
+            problems = subscription_problems(row)
+            category = BAD_SUBSCRIPTION if problems else SUBSCRIPTION
+            detail = "; ".join([describe_row(row), *(f"{c}: {text}" for c, text in problems.items())])
+            findings.append(Finding(category, row.day, row.kind, (row.number,), tuple(problems), detail))
+        else:
+            findings.append(Finding(NO_NOTE, row.day, row.kind, (row.number,), detail=describe_row(row)))
     for trades, rows in result.ambiguous:
         findings.append(Finding(
             AMBIGUOUS, trades[0].day, trades[0].kind, tuple(row.number for row in rows),
@@ -97,6 +105,26 @@ def build_findings(ledger, result, renames=None, notes=(), split_factor=no_split
     for rows, (trades, errors) in differences.items():
         findings.append(difference(DIFFERS, trades, rows, errors))
     return sorted(findings, key=lambda found: (found.rows[:1] or (0,), found.day or date.min))
+
+
+def subscription_problems(row):
+    """Without a note, a subscription can still be checked for the shape of a primary offer."""
+    problems = {}
+    if row.kind != EQUITY:
+        problems["Categoria"] = "subscriptions are of stocks or FIIs"
+    if row.side != BUY or row.day_trade:
+        problems["Operação"] = "a subscription is a purchase"
+    if row.size == 0 or row.size != row.size.to_integral_value() or row.quantity < 0:
+        problems["Qtde"] = "not a positive whole number of units"
+    for column, fee in (("Taxa liquidação", row.settlement), ("Taxa emolumentos", row.exchange)):
+        if fee:
+            problems[column] = f"{plain(fee)}, but a public offer has no B3 trading fees"
+    # The sheet's own formula: quantity x price + fees + IRRF.
+    signed = (row.quantity or 0) * (row.price or 0)
+    expected = signed + row.settlement + row.exchange + row.tax
+    if row.total is None or abs(row.total - expected) >= CENT / 2:
+        problems["Preço total"] = f"{plain(row.total)}, but quantity x price + fees is {plain(expected)}"
+    return problems
 
 
 def difference(category, trades, rows, found):
