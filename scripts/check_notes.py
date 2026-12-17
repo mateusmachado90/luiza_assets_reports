@@ -5,7 +5,7 @@ that is not set, from the local folder in LUIZA_NOTES_DIR.
 
 Never writes to the sheet or to the notes folder. The terminal output has only
 dates, row numbers, column names and counts. Names and values go to a private
-report outside the repo.
+report in output/, which git ignores.
 
 Usage:
   uv run scripts/check_notes.py                  check the sheet against the notes
@@ -76,7 +76,7 @@ def run(args):
 
     ledger = read_ledger(read_sheet(url))
     result = match_all(scan.notes, ledger.rows, config.renames)
-    findings = build_findings(ledger, result, config.renames, scan.notes)
+    findings = build_findings(ledger, result, config.renames, scan.notes, config.split_factor)
     assign_ids(findings)
     stale = apply_acknowledgements(findings, config.acknowledged)
     write_private(target, details(scan, findings))

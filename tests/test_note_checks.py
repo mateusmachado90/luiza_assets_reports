@@ -4,13 +4,14 @@ import json
 import sys
 import tempfile
 import unittest
+from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).parent), str(Path(__file__).parents[1] / "scripts")]
 
 from ledger_fixtures import cdb, cdb_row, note, row, trade
-from note_config import Config, apply_acknowledgements, assign_ids, load_config
+from note_config import Config, Split, apply_acknowledgements, assign_ids, load_config
 from note_files import NotesError
 from note_findings import DIFFERS, build_findings
 from note_ledger import read_ledger
@@ -117,6 +118,21 @@ class ConfigTest(unittest.TestCase):
     def test_valid_file(self):
         data = {"exclude": ["a/*"], "renames": {"OLDX3": "TEST3"}, "acknowledged": ["abc"]}
         self.assertEqual(self.load(json.dumps(data)), Config(**data))
+
+    def test_splits(self):
+        entry = {"ticker": "test3", "ex_date": "2029-01-05", "old": 1, "new": 10, "source": "url"}
+        config = self.load(json.dumps({"splits": [entry]}))
+        self.assertEqual(config.splits, [Split("TEST3", date(2029, 1, 5), 1, 10, "url")])
+        self.assertEqual(config.split_factor("TEST3", date(2029, 1, 4)), 10)
+        self.assertEqual(config.split_factor("TEST3", date(2029, 1, 5)), 1)
+        for change in ({"old": 0}, {"new": 1}, {"new": "10"}, {"new": 2.5}, {"ex_date": "05/01/2029"},
+                       {"ex_date": None}, {"extra": 1}):  # fmt: skip
+            with self.subTest(change=change), self.assertRaises(NotesError):
+                self.load(json.dumps({"splits": [{**entry, **change}]}))
+        missing = {key: value for key, value in entry.items() if key != "ticker"}
+        for splits in ([missing], {"TEST3": entry}, ["TEST3"]):
+            with self.subTest(splits=splits), self.assertRaises(NotesError):
+                self.load(json.dumps({"splits": splits}))
 
     def test_invalid_files(self):
         for text in ("{", "[]", '{"exclud": []}', '{"exclude": "a.pdf"}', '{"renames": {"A": 1}}'):

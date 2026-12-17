@@ -2,7 +2,7 @@
 
 The terminal summary has only dates, row numbers, column names and counts, so it
 is safe to paste in this public repo. The detailed report has names and values,
-so it is written outside the repo, readable only by the owner.
+so it is written to the git-ignored output/ folder, readable only by the owner.
 """
 
 import os
@@ -13,6 +13,8 @@ from note_files import NotesError
 from note_findings import ALERTS, CONVENTION, NO_NOTE, SUB_CENT
 
 REPO = Path(__file__).resolve().parents[1]
+# The only folders of the repo where private files may be written. Both are in .gitignore.
+PRIVATE_FOLDERS = (REPO / "output", REPO / "temp")
 
 
 def coverage(scan):
@@ -89,19 +91,17 @@ def details(scan, findings):
 
 
 def default_report_path():
-    state = os.environ.get("XDG_STATE_HOME") or Path.home() / ".local" / "state"
-    return Path(state) / "luiza-reports" / "notes-check.md"
+    return REPO / "output" / "notes-check.md"
 
 
 def report_destination(path, notes_folder=None):
     """notes_folder is the local notes folder, or None when the notes come from Drive."""
     target = Path(path).expanduser().resolve()
-    forbidden = [(REPO, "this repo")]
-    if notes_folder:
-        forbidden.append((Path(notes_folder).expanduser().resolve(), "the notes folder"))
-    for folder, name in forbidden:
-        if target.is_relative_to(folder):
-            raise NotesError(f"The detailed report can't be written inside {name}.")
+    if notes_folder and target.is_relative_to(Path(notes_folder).expanduser().resolve()):
+        raise NotesError("The detailed report can't be written inside the notes folder.")
+    private = any(target.is_relative_to(folder) for folder in PRIVATE_FOLDERS)
+    if target.is_relative_to(REPO) and not private:
+        raise NotesError("Inside this repo, the detailed report can only go in output/ or temp/.")
     return target
 
 

@@ -20,6 +20,7 @@ from note_findings import (
     build_findings,
 )
 from note_ledger import read_ledger
+from note_config import Config, Split
 from note_matching import match_all
 from note_types import FUND, SELL, TREASURY, WITHHOLDING
 
@@ -30,10 +31,11 @@ FUND_TRADE = {"kind": FUND, "symbol": "FUNDO TESTE REF DI"}
 FUND_ROW = {"ticker": "Fundo Teste Ref DI", "category": "CX-Fundo-CDI", "price": 2}
 
 
-def check(trades, rows):
+def check(trades, rows, splits=()):
     ledger = read_ledger(rows)
     notes = [note(*trades)] if trades else []
-    found = build_findings(ledger, match_all(notes, ledger.rows))
+    factor = Config(splits=list(splits)).split_factor
+    found = build_findings(ledger, match_all(notes, ledger.rows), split_factor=factor)
     return [(item.category, item.rows, item.columns) for item in found]
 
 
@@ -66,7 +68,22 @@ class EquityTest(unittest.TestCase):
         self.assertEqual(check([trade()], [row(quantity=1, total=10), row(quantity=1, total=10)]), [])
 
     def test_split_adjusted_quantity(self):
-        found = check([trade(quantity=1, gross=20)], [row(quantity=10, price=2)])
+        adjusted = ([trade(quantity=1, gross=20)], [row(quantity=10, price=2)])
+        ten = Split("TEST3", LATER, 1, 10)
+        cases = [
+            (CONVENTION, [ten]),
+            (CONVENTION, [Split("TEST3", LATER, 1, 2), Split("TEST3", date(2030, 1, 1), 1, 5)]),
+            (DIFFERS, []),  # A whole multiple, but no known split: it could be a typo.
+            (DIFFERS, [Split("TEST3", LATER, 1, 5)]),  # Another ratio.
+            (DIFFERS, [Split("TEST3", adjusted[0][0].day, 1, 10)]),  # Before the trade.
+            (DIFFERS, [Split("OTHR3", LATER, 1, 10)]),
+        ]
+        for category, splits in cases:
+            with self.subTest(splits=splits):
+                self.assertEqual(check(*adjusted, splits), [(category, (2,), ("Qtde",))])
+
+    def test_reverse_split(self):
+        found = check([trade(quantity=10, gross=20)], [row(quantity=1, price=20)], [Split("TEST3", LATER, 10, 1)])
         self.assertEqual(found, [(CONVENTION, (2,), ("Qtde",))])
 
     def test_renamed_ticker(self):
