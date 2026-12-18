@@ -33,6 +33,13 @@ then the issue you're working on. Each issue lists its context and dependencies.
 ## Git
 
 - Work on a branch and open a PR. The owner merges.
+- Avoid opening several PRs whenever possible. Prefer one branch and one PR per piece of
+  work, and add follow-up commits to it while it is open, instead of opening a new PR.
+  Group related changes (for example a new column and the validation that reads it) in
+  the same PR, and keep unrelated ones apart.
+- Never stack PRs: always branch from an up-to-date `main` and target `main`. If a change
+  truly depends on an unmerged PR, add it to that PR, or wait for the merge. Merging a
+  stacked PR only updates its base branch, and leaves `main` without the change.
 - Git has no stored HTTPS credentials here, so push with:
 
   ```bash
