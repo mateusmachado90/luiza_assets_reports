@@ -63,7 +63,9 @@ names and facets are in `config/asset_classes.json`. A missing or unknown class 
 warning. Terminal output has counts and row numbers only; tickers and values go to
 `output/ledger-validation.md`.
 
-`market/data.py` fetches the CDI and the monthly IPCA (Banco Central) and the Ibovespa
+`valuation/` estimates CDB, Caixinha (`RF-RDB`) and Nu Reserva (`RF-Fundo-DI`) from the
+terms in the ticker text (`terms.py`, `accrual.py`, `fixed_income.py`), before tax, and
+`check-fixed-income` backtests the method on the ledger's own sale prices. `market/data.py` fetches the CDI and the monthly IPCA (Banco Central) and the Ibovespa
 (Yahoo, unofficial, refused if not daily). `market/tesouro.py` has the Tesouro Direto
 prices, found by the ledger's bond name (type and maturity year). `market/cotahist.py` reads B3's
 COTAHIST yearly files, with header and trailer checks, and `PriceBook` gives the
@@ -105,6 +107,7 @@ add new ones with `uv add` (`uv add --dev` for pytest, ruff and the like).
 ```bash
 uv run ruff check && uv run pytest   # lint and offline tests, the same as CI
 uv run check-ledger                  # validate the ledger
+uv run check-fixed-income            # estimate CDB, Caixinha and Nu Reserva, and test the method
 uv run check-notes                   # check the ledger against the trading notes
 uv run refresh-market-data           # refresh the CDI and Ibovespa caches
 uv run check-prices                  # B3 prices against the held assets (first run downloads ~100 MB a year)
