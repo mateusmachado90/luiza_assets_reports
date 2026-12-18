@@ -186,7 +186,8 @@ US stocks or crypto (issue #47).
   NTN-B is Inflação, LTN is Prefixado, and a CDB follows its ticker text (`IPCA` is
   Inflação, `CDI` is Pós-fixado, a bare rate is Prefixado). An explicit value wins.
 - The names must be in `config/asset_classes.json`, with two facets per class: its
-  currency and whether it hedges inflation. Reports can then show, for example, the share
+  currency and whether it is meant to hedge inflation. That is the intent, not a
+  guarantee: FIIs are marked as hedges because rents are inflation-linked in theory. Reports can then show, for example, the share
   exposed to USD. The file has only generic names. Which ticker has which class stays in
   the private sheet.
 - Warnings, never errors, because the row is still a valid transaction: a ticker with no
