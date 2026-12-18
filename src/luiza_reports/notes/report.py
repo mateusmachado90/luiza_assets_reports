@@ -39,7 +39,7 @@ def summary(scan, ledger, result, findings, stale=0):
     totals = Counter(row.kind for row in ledger.rows)
     lines = [coverage(scan), "", "Ledger rows matched with a note:"]
     lines += [f"  {kind}: {matched[kind]} of {totals[kind]}" for kind in sorted(totals)]
-    lines.append(f"  not covered (Caixinha): {len(ledger.uncovered)}")
+    lines.append(f"  not covered (RDB): {len(ledger.uncovered)}")
     for category in (*ALERTS, SUBSCRIPTION, CONVENTION):
         group = [f for f in findings if f.category == category and not f.acknowledged]
         lines += ["", f"{category}: {len(group)}"]

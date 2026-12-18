@@ -9,8 +9,9 @@ from collections import Counter
 from datetime import date
 from decimal import Decimal
 
+from luiza_reports.ledger.categories import RESERVE
 from luiza_reports.ledger.classes import known_classes
-from luiza_reports.ledger.model import CASH, SHEET, WARNING, Finding, build_ledger, positions
+from luiza_reports.ledger.model import SHEET, WARNING, Finding, build_ledger, positions
 
 CENT = Decimal("0.01")
 MATURITY = re.compile(r"Venc\.?\s*(\d{2})/(\d{2})/(\d{4})", re.IGNORECASE)
@@ -71,7 +72,7 @@ def totals(transactions):
     for t in transactions:
         if t.total != t.total.quantize(CENT):
             found.append(warn("sub-cent", t, "Preço total", f"{t.ticker}: total {t.total}."))
-        if t.category == CASH or t.gross is None:
+        if t.category in RESERVE or t.gross is None:
             continue
         fees = t.settlement + t.exchange
         expected = t.gross + fees if t.side > 0 else t.gross - fees - t.tax

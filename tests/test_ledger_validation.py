@@ -9,7 +9,8 @@ from unittest.mock import patch
 
 import ledger_fixtures as fake
 from luiza_reports.cli import check_ledger as check_ledger
-from luiza_reports.ledger.model import CATEGORIES, ERROR, WARNING, build_ledger, positions
+from luiza_reports.ledger.categories import CATEGORIES, DI_FUND, RDB
+from luiza_reports.ledger.model import ERROR, WARNING, build_ledger, positions
 from luiza_reports.ledger.validation import CODES, details, summary, validate
 
 TODAY = date(2029, 6, 1)
@@ -34,8 +35,17 @@ class ModelTest(unittest.TestCase):
         self.assertEqual(len(ledger.transactions), len(CATEGORIES))
 
     def test_cash_fund_rows_need_only_totals(self):
-        rows = [fake.row("CAIXINHA", None, None, 200, category="CX-Fundo-CDI")]
+        rows = [fake.row("CAIXINHA", None, None, 200, category=RDB)]
         self.assertEqual(codes(rows), [])
+
+    def test_both_reserve_categories_need_only_totals(self):
+        for category in (RDB, DI_FUND):
+            with self.subTest(category):
+                self.assertEqual(codes([fake.row("RESERVA", None, None, 200, category=category)]), [])
+
+    def test_the_retired_cash_category_is_an_error(self):
+        self.assertEqual(codes([fake.row("CAIXINHA", None, None, 200, category="CX-Fundo-CDI")]),
+                         [("unknown-category", 2)])
 
     def test_blank_fees_and_irrf_mean_zero(self):
         transaction = build_ledger([fake.row()]).transactions[0]
