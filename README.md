@@ -257,8 +257,9 @@ of the sheet). Tickers are as in the ledger, after renames:
 `ledger/quantities.py` rebuilds the units held on any date from the ledger and these events,
 in the units B3 quoted that day, which is what the unadjusted COTAHIST prices need. It undoes
 the splits written into the ledger, then replays the events in order. A bonus or a reverse
-split keeps whole units only, because the broker pays the fraction in cash (the cash is not
-tracked, and it is cents). An event applies from its ex date, before that day's trades.
+split keeps whole units only, because the broker pays the fraction in cash. The whole bonus
+shares stay in the position. The cash of the fraction is treated like a dividend: it isn't
+tracked, and when you reinvest it, it shows up as a purchase in the ledger. An event applies from its ex date, before that day's trades.
 
 `check-events` asks B3 for the splits and bonus shares of the held stocks, BDRs and FIIs, and
 reports the ones this file lacks. B3's list doesn't go back as far as the ledger, so it finds

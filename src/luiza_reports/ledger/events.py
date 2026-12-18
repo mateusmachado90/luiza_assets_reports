@@ -43,7 +43,9 @@ class Split:
 class Bonus:
     """Bonus shares: each position got `percent` % more shares, whole shares only.
 
-    Brokers keep the whole shares and pay the fraction in cash. The ledger never reflects them.
+    Brokers keep the whole shares and pay the fraction in cash. The owner keeps the whole shares
+    and reinvests the cash, which then appears as a purchase, like a dividend. The ledger never
+    reflects the bonus itself.
     """
 
     ticker: str

@@ -7,7 +7,9 @@ turns every trade into the units on its own trade date, then replays the events 
 
 - A split multiplies the units by new/old. A reverse split keeps whole units: the fraction is
   paid in cash, as the broker does.
-- A bonus adds `percent` % of the units held, whole units only, for the same reason.
+- A bonus adds `percent` % of the units held, whole units only, for the same reason. The owner
+  keeps the whole bonus shares and reinvests the cash of the fraction, so that cash is treated
+  like a dividend: not tracked, and visible later as a purchase in the ledger.
 - An event applies from its ex date on, before the trades of that day.
 """
 
