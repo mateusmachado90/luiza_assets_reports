@@ -113,7 +113,7 @@ uv run check-notes --notes-only           # only test that the notes can be read
 uv run refresh-market-data                # refresh the CDI and Ibovespa caches
 uv run check-prices                       # check B3 prices for the held assets
 uv run check-events                       # B3 splits and bonus shares missing from config/
-uv run rough-report                       # prototype charts, written to output/ (issue #42)
+uv run report                             # allocation pie and return chart from real data, in output/
 ```
 
 Each command is a console script of the `luiza_reports` package, so `uv run` also
@@ -145,7 +145,7 @@ The code is in `src/luiza_reports/`:
 | `market/` | CDI, Ibovespa and B3 prices, and their cache |
 | `notes/` | Reading the trading notes and comparing them with the ledger |
 | `valuation/`, `metrics/` | Not started: issues #11 to #14 |
-| `report/` | Charts, and later the templates and PNG rendering (`rough.py` is a prototype) |
+| `report/` | Charts, and later the templates and PNG rendering (`charts.py` draws the pie and the return chart) |
 | `cli/` | The `check-*` commands |
 
 Tests are in `tests/`, with synthetic data only.
@@ -396,3 +396,20 @@ Limits of the check:
 - Work on a branch and open a pull request. The
   [GitHub CLI](https://cli.github.com/) (`gh`) is the easiest way to push and
   open PRs.
+
+## The report command
+
+`uv run report` values the portfolio from real data only and writes `output/pie-allocation.png`,
+`output/returns-vs-benchmarks.png` and the private `output/report-details.md` (slices, what was left
+out and why, the return). The terminal shows counts only.
+
+- **Value**: units held that day (corporate events applied) times the B3 close; Tesouro bond prices;
+  CDB, Caixinha and Nu Reserva from the estimates of `check-fixed-income`, before tax. What cannot be
+  valued (no recent price, oversold, unknown terms) is left out and listed, never guessed. The
+  command exits 1 when anything was left out, and the charts say how many positions it was.
+- **Return**: time-weighted, chained month by month. The contribution of a month is assumed to be
+  its first transaction day, because the ledger has no contributions column. The details file shows
+  how much the result changes if every contribution were on the first day of the month.
+- **Benchmarks**: CDI, Ibovespa (no dividends) and IPCA, from the first contribution. The IPCA only
+  includes months already published and is never estimated.
+- **Pie**: grouped by `Classe` when every valued position has one, otherwise by instrument.

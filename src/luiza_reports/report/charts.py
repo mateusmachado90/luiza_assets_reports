@@ -62,11 +62,15 @@ def allocation_pie(path, slices, total, date_text, note):
     plt.close(figure)
 
 
-def returns_line(path, dates, series, date_text, note):
-    """series: [(name, [cumulative return in percent per date])], the portfolio first."""
-    figure = new_figure("Rentabilidade", f"Carteira vs. CDI e Ibovespa · até {date_text}")
+def returns_line(path, series, date_text, note):
+    """series: [(name, dates, cumulative return in percent per date)], the portfolio first.
+
+    Each series has its own dates, so a benchmark that isn't published yet simply stops earlier.
+    """
+    names = ", ".join(name for name, _, _ in series[1:])
+    figure = new_figure("Rentabilidade", f"Carteira vs. {names} · até {date_text}")
     axes = figure.add_axes([0.10, 0.15, 0.80, 0.68], facecolor=SURFACE)
-    for index, (name, values) in enumerate(series):
+    for index, (name, dates, values) in enumerate(series):
         axes.plot(dates, values, color=SERIES[index], linewidth=2.5 if index == 0 else 2,
                   label=f"{name}  {pct(values[-1], signed=True)}", solid_capstyle="round")
         axes.plot(dates[-1], values[-1], "o", color=SERIES[index], markersize=9,

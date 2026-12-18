@@ -74,11 +74,11 @@ adjusted for splits or bonus shares, so valuation uses `ledger/quantities.py`. `
 assets. Market data is public and can be fetched again, so its cache is in
 `~/.cache/luiza-reports/` (`$XDG_CACHE_HOME`), not in `output/`.
 
-`report/rough.py` and `report/charts.py` are a throwaway
-prototype of the allocation pie and the return chart, with approximate values
-and the shortcuts listed in #42. Not for publishing. The real pipeline still
-needs corporate events (#11), CDB and cash estimates (#12), valuation (#13),
-returns (#14) and rendering (#15).
+`valuation/portfolio.py` values the whole portfolio on any day from real data only, leaving out
+and listing what it can't price. `metrics/returns.py` has the time-weighted return (the monthly
+contribution is assumed on the first transaction day of the month) and the CDI, Ibovespa and IPCA
+benchmarks. `report` draws the pie and the return chart (`report/charts.py`) into `output/`. The
+rough prototype (#42) is gone; HTML/PNG templates are still to do (#15).
 
 Code is the `luiza_reports` package in `src/` (layout in the README): `sources/`,
 `ledger/`, `market/`, `notes/`, `report/` and `cli/`, with `valuation/` and
@@ -114,7 +114,7 @@ uv run check-notes                   # check the ledger against the trading note
 uv run refresh-market-data           # refresh the CDI and Ibovespa caches
 uv run check-events                  # B3 splits and bonus shares missing from config/
 uv run check-prices                  # B3 prices against the held assets (first run downloads ~100 MB a year)
-uv run rough-report                  # prototype charts, written to output/
+uv run report                        # allocation pie and return chart from real data, in output/
 LUIZA_LIVE_TEST=1 uv run pytest tests/test_live_sheet.py   # opt-in, real sheet
 LUIZA_LIVE_TEST=1 uv run pytest tests/test_live_drive.py   # opt-in, real notes folder
 ```
