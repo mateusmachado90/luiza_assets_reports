@@ -21,7 +21,9 @@ from collections import Counter
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
+from luiza_reports.ledger.events import Events, load_events
 from luiza_reports.ledger.model import positions
+from luiza_reports.ledger.quantities import build_holdings
 from luiza_reports.ledger.validation import validate
 from luiza_reports.market.cotahist import load_prices, stale
 from luiza_reports.market.types import MarketDataError
@@ -39,10 +41,15 @@ def listed(category):
     return category.startswith("RV-")
 
 
-def check(ledger, book, as_of):
-    """Return (held, missing, old, trades_without_close) for the listed assets."""
+def check(ledger, book, as_of, events=None):
+    """Return (held, missing, old, trades_without_close) for the listed assets.
+
+    The units held come from the ledger and the corporate events: a reverse split or a bonus can
+    change a position from open to closed, which the ledger's own sum doesn't show.
+    """
+    units = build_holdings(ledger.transactions, events or Events()).all_units(as_of)
     held = {t: p.category for t, p in positions(ledger.transactions).items()
-            if listed(p.category) and p.quantity > 0}
+            if listed(p.category) and units.get(t, 0) > 0}
     missing, old = stale(book, held, as_of)
     gaps = [t for t in ledger.transactions
             if listed(t.category) and not has_close(book, t.ticker, t.day)]
@@ -98,7 +105,7 @@ def run(args):
     print("Loading B3 prices (the first run downloads about 100 MB per year)...", flush=True)
     book = load_prices(ledger.transactions[0].day.year, today, renames)
     as_of = min(today, book.last_date())
-    found = check(ledger, book, as_of)
+    found = check(ledger, book, as_of, load_events())
     write_private(target, details(*found, book, as_of))
     print(summary(*found, book, as_of))
     print("\nTickers are in the private report (see README.md).")

@@ -17,6 +17,7 @@ check-fixed-income = "luiza_reports.cli.check_fixed_income:main"
 check-notes = "luiza_reports.cli.check_notes:main"
 check-prices = "luiza_reports.cli.check_prices:main"
 refresh-market-data = "luiza_reports.market.data:main"
+check-events = "luiza_reports.cli.check_events:main"
 rough-report = "luiza_reports.report.rough:main"
 
 [dependency-groups]

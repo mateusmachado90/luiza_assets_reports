@@ -127,22 +127,27 @@ class ConfigTest(unittest.TestCase):
             with self.subTest(events=events), self.assertRaises(NotesError):
                 self.load(events=events)
 
-    def test_the_tracked_corporate_actions_are_valid(self):
+    def test_the_tracked_corporate_events_are_valid(self):
         config = load_config(Path("/nonexistent/notes.json"))  # The real file in config/.
         self.assertTrue(all(split.source.startswith("https://") for split in config.splits))
 
     def test_splits(self):
-        entry = {"ticker": "test3", "ex_date": "2029-01-05", "old": 1, "new": 10, "source": "url"}
+        entry = {"ticker": "test3", "ex_date": "2029-01-05", "old": 1, "new": 10, "ledger_adjusted": True, "source": "url"}
         config = self.load(events=json.dumps({"splits": [entry]}))
-        self.assertEqual(config.splits, [Split("TEST3", date(2029, 1, 5), 1, 10, "url")])
+        self.assertEqual(config.splits, [Split("TEST3", date(2029, 1, 5), 1, 10, "url", True)])
         self.assertEqual(config.split_factor("TEST3", date(2029, 1, 4)), 10)
         self.assertEqual(config.split_factor("TEST3", date(2029, 1, 5)), 1)
-        for change in ({"old": 0}, {"new": 1}, {"new": "10"}, {"new": 2.5}, {"ex_date": "05/01/2029"},
-                       {"ex_date": None}, {"extra": 1}):  # fmt: skip
+        loose = self.load(events=json.dumps({"splits": [{**entry, "ledger_adjusted": False}]}))
+        self.assertEqual(loose.split_factor("TEST3", date(2029, 1, 4)), 1)  # The ledger kept the trade-day units.
+        for change in ({"ledger_adjusted": "yes"}, {"old": 0}, {"new": 1}, {"new": "10"}, {"new": 2.5},
+                       {"ex_date": "05/01/2029"}, {"ex_date": None}, {"extra": 1}):  # fmt: skip
             with self.subTest(change=change), self.assertRaises(NotesError):
                 self.load(events=json.dumps({"splits": [{**entry, **change}]}))
-        missing = {key: value for key, value in entry.items() if key != "ticker"}
-        for splits in ([missing], {"TEST3": entry}, ["TEST3"]):
+        for key in ("ticker", "ledger_adjusted"):
+            missing = {k: v for k, v in entry.items() if k != key}
+            with self.subTest(missing=key), self.assertRaises(NotesError):
+                self.load(events=json.dumps({"splits": [missing]}))
+        for splits in ({"TEST3": entry}, ["TEST3"]):
             with self.subTest(splits=splits), self.assertRaises(NotesError):
                 self.load(events=json.dumps({"splits": splits}))
 

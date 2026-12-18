@@ -112,6 +112,7 @@ uv run check-notes                        # check the sheet against the notes
 uv run check-notes --notes-only           # only test that the notes can be read
 uv run refresh-market-data                # refresh the CDI and Ibovespa caches
 uv run check-prices                       # check B3 prices for the held assets
+uv run check-events                       # B3 splits and bonus shares missing from config/
 uv run rough-report                       # prototype charts, written to output/ (issue #42)
 ```
 
@@ -221,7 +222,7 @@ them and checks them against the ledger.
   old history joined to the new ticker, because the ledger uses the current one for
   older trades.
 - **Prices are not adjusted for splits or bonus shares**, while some ledger quantities
-  are. Valuing past dates correctly needs the corporate events of issue #11.
+  are. The units held on a date come from the corporate events (next section).
 - The terminal shows counts by category. Tickers go to `output/prices-check.md`. The
   report lists held tickers with no price or with no price in the last 10 days (which
   includes the tickers of issue #2), and trades on a day with no close.
@@ -257,6 +258,46 @@ values go to `output/fixed-income-check.md`. On the owner's ledger, the estimate
 had a median error of 0.01%, with 90% of them under 0.53% and the worst at 2.9% (all fixed-rate
 and CDI CDBs: no IPCA CDB has been sold yet, so that method is not backtested). The Nu Reserva
 quota price had a median error of 0.05%. Exit status: 0 nothing to report, 1 warnings, 2 failed.
+
+### Corporate events and quantities
+
+Renames, splits and bonus shares are public market data, kept in this repo in
+`config/corporate_events.json` with a source link per entry (issue #36 may move them to a tab
+of the sheet). Tickers are as in the ledger, after renames:
+
+```json
+{
+  "renames": {"OLDX3": "NEWX3"},
+  "splits": [
+    {"ticker": "NEWX3", "ex_date": "2029-04-16", "old": 1, "new": 2, "ledger_adjusted": true, "source": "link"}
+  ],
+  "bonuses": [
+    {"ticker": "NEWX3", "ex_date": "2029-05-02", "percent": "12.5", "source": "link"}
+  ]
+}
+```
+
+- `renames`: tickers that changed, as printed in the notes and as in the ledger.
+- `splits`: splits (`old` 1, `new` 2 means each unit became 2) and reverse splits (`old` 10,
+  `new` 1). `ex_date` is the first trading day with the new quantities.
+- `ledger_adjusted` says whether you rewrote the ledger quantities of earlier trades in the
+  units after the split (`true`), or left them as they were on the day (`false`). It is
+  required, because the answer changes the quantities. The trading notes show which: a
+  ledger quantity that is a multiple of the note's is adjusted.
+- `bonuses`: bonus shares, with `percent` as text. The ledger never has them.
+
+`ledger/quantities.py` rebuilds the units held on any date from the ledger and these events,
+in the units B3 quoted that day, which is what the unadjusted COTAHIST prices need. It undoes
+the splits written into the ledger, then replays the events in order. A bonus or a reverse
+split keeps whole units only, because the broker pays the fraction in cash. The whole bonus
+shares stay in the position. The cash of the fraction is treated like a dividend: it isn't
+tracked, and when you reinvest it, it shows up as a purchase in the ledger. An event applies from its ex date, before that day's trades.
+
+`check-events` asks B3 for the splits and bonus shares of the held stocks, BDRs and FIIs, and
+reports the ones this file lacks. B3's list doesn't go back as far as the ledger, so it finds
+new events, not the history. The terminal shows counts, and the tickers go to
+`output/events-check.md`. Exit status: 0 nothing missing, 1 events missing, 2 incomplete.
+ETFs and infrastructure funds are not checked, because B3 has no events page for them.
 
 ### Benchmark data
 
@@ -317,26 +358,10 @@ primary offer: a purchase of a whole, positive number of units, with no B3
 fees, and a total equal to quantity × price + fees + IRRF. If a note is found
 for it, it is checked against the note as usual.
 
-Ticker renames and splits are public market data, kept in this repo in
-`config/corporate_events.json` (issue #36 may move them to a tab of the sheet):
-
-```json
-{
-  "renames": {"OLDX3": "NEWX3"},
-  "splits": [
-    {"ticker": "NEWX3", "ex_date": "2029-04-16", "old": 1, "new": 2, "source": "link"}
-  ]
-}
-```
-
-- `renames`: tickers that changed, as printed in the notes and as in the ledger.
-- `splits`: splits (`old` 1, `new` 2 means each unit became 2) and reverse
-  splits (`old` 10, `new` 1). `ticker` is as in the ledger, after renames, and
-  `ex_date` is the first trading day with the new quantities. When a ledger
-  quantity is a whole multiple of the note's, as when the ledger was adjusted
-  for later splits, the check accepts it only if the splits after the trade
-  explain the exact ratio. Otherwise it alerts, because a typo looks the same.
-  Add a `source` link for each entry, so it can be reviewed.
+Renames and splits are in `config/corporate_events.json` (see "Corporate events and quantities"). When a ledger
+quantity is a whole multiple of the note's, as when the ledger was adjusted for later splits (`ledger_adjusted`), the
+check accepts it only if the splits after the trade explain the exact ratio. Otherwise it alerts, because a typo looks
+the same.
 
 Optional private settings go in `~/.config/luiza-reports/notes.json`, outside
 the repo, because file names can carry private details:
