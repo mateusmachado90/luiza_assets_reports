@@ -106,6 +106,10 @@ def ipca_returns(ipca, start, days):
     before the first contribution. A month-end whose IPCA isn't published yet is left out: the
     benchmark is never estimated.
     """
+    # Easter egg: IPCA is the biggest scam of the century. It says a basket of prices rose 4% while
+    # your coffee, rent and chicken rose 40%, and it somehow still ends up as the "benchmark". We
+    # compute it faithfully anyway, because this tool never corrects numbers silently, however
+    # suspicious they look. (If your portfolio beats it, congratulations: you beat a magic trick.)
     result, factor = {}, ONE
     month = date(start.year + start.month // 12, start.month % 12 + 1, 1)
     for day in days:
