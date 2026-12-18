@@ -1,7 +1,8 @@
 """CDI and Ibovespa series for the benchmark comparison, cached locally (issue #10).
 
-The cache is public market data, but it lives in the ignored `output/cache/` folder
-with everything else the tool generates. Each refresh asks only for the days after
+The cache is public market data that can always be fetched again, so it follows the XDG
+convention: `$XDG_CACHE_HOME/luiza-reports/`, which is `~/.cache/luiza-reports/` by default.
+It is outside the repo, unlike the reports in `output/`. Each refresh asks only for the days after
 the last refresh, with a few days of overlap so that late corrections are picked up.
 When a source is down, the cache is used if it covers the period, with a warning.
 
@@ -21,22 +22,27 @@ from market_bcb import fetch_cdi
 from market_types import MarketDataError, Series
 from market_yahoo import fetch_ibovespa
 
-CACHE_DIR = Path(__file__).resolve().parents[1] / "output" / "cache"
 DEFAULT_START = date(2021, 1, 1)
 OVERLAP = timedelta(days=7)  # Refetched on every refresh, to pick up late corrections.
 SOURCES = {"cdi": fetch_cdi, "ibovespa": fetch_ibovespa}
+
+
+def default_cache_dir():
+    """$XDG_CACHE_HOME/luiza-reports, or ~/.cache/luiza-reports. Evaluated on every call."""
+    base = os.environ.get("XDG_CACHE_HOME")
+    return (Path(base) if base and os.path.isabs(base) else Path.home() / ".cache") / "luiza-reports"
 
 
 def today():
     return datetime.now(ZoneInfo("America/Sao_Paulo")).date()
 
 
-def load_cdi(start=DEFAULT_START, end=None, cache_dir=CACHE_DIR, fetch=None):
+def load_cdi(start=DEFAULT_START, end=None, cache_dir=None, fetch=None):
     """Daily CDI rates in percent. Today's rate is usually not published yet."""
     return load("cdi", start, end, cache_dir, fetch)
 
 
-def load_ibovespa(start=DEFAULT_START, end=None, cache_dir=CACHE_DIR, fetch=None):
+def load_ibovespa(start=DEFAULT_START, end=None, cache_dir=None, fetch=None):
     """Daily Ibovespa closes in points, up to the last finished trading day."""
     return load("ibovespa", start, end, cache_dir, fetch)
 
@@ -44,7 +50,7 @@ def load_ibovespa(start=DEFAULT_START, end=None, cache_dir=CACHE_DIR, fetch=None
 def load(name, start, end, cache_dir, fetch):
     end = end or today()
     fetch = fetch or SOURCES[name]
-    path = Path(cache_dir) / f"{name}.json"
+    path = Path(cache_dir or default_cache_dir()) / f"{name}.json"
     cached = read_cache(path)
     covered = cached is not None and cached["covered_from"] <= start
     values = dict(cached["values"]) if covered else {}

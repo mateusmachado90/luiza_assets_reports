@@ -1,11 +1,13 @@
 """Offline tests of the CDI and Ibovespa sources and their cache, with synthetic answers."""
 
+import os
 import sys
 import tempfile
 import unittest
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from pathlib import Path
+from unittest.mock import patch
 
 import requests
 
@@ -110,6 +112,22 @@ class IbovespaTest(unittest.TestCase):
                                "shape": FakeResponse(body={"chart": {"result": None}})}.items():
             with self.subTest(name), self.assertRaises(MarketDataError):
                 fetch_ibovespa(date(2029, 1, 1), date(2029, 1, 5), date(2029, 1, 6), FakeSession(response))
+
+
+class CacheLocationTest(unittest.TestCase):
+    def test_follows_xdg_cache_home(self):
+        with patch.dict("os.environ", {"XDG_CACHE_HOME": "/synthetic/cache"}):
+            self.assertEqual(market_data.default_cache_dir(), Path("/synthetic/cache/luiza-reports"))
+
+    def test_defaults_to_home_cache_and_ignores_relative_paths(self):
+        for value in (None, "relative/path", ""):
+            environ = {} if value is None else {"XDG_CACHE_HOME": value}
+            with self.subTest(value), patch.dict("os.environ", environ), \
+                    patch.object(Path, "home", return_value=Path("/synthetic/home")):
+                if value is None:
+                    os.environ.pop("XDG_CACHE_HOME", None)
+                self.assertEqual(market_data.default_cache_dir(),
+                                 Path("/synthetic/home/.cache/luiza-reports"))
 
 
 class CacheTest(unittest.TestCase):
