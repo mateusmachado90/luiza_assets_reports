@@ -13,6 +13,7 @@ import requests
 
 import ledger_fixtures as fake
 from luiza_reports.cli import check_prices as check_prices
+from luiza_reports.ledger.events import Events, Split
 from luiza_reports.ledger.validation import validate
 from luiza_reports.market import cotahist
 from luiza_reports.market.cotahist import PriceBook, Quote, Year, download, load_year, parse_cotahist, stale
@@ -259,6 +260,13 @@ class CheckTest(unittest.TestCase):
         self.assertEqual(set(held), {"HELD3", "GONE3"})  # Sold out and fixed income are not checked.
         self.assertEqual((missing, old), ([], ["GONE3"]))
         self.assertEqual([t.ticker for t in gaps], ["SOLD3"])  # Sold on a day with no close.
+
+    def test_a_position_closed_by_a_reverse_split_is_not_held(self):
+        # One unit, and a 5:1 reverse split: the broker pays the 0.2 unit in cash and the position is gone.
+        events = Events(splits=[Split("HELD3", date(2029, 1, 20), 5, 1, "", False)])
+        prices = book({"HELD3": {(1, 2): "10"}, "GONE3": {(1, 2): "10"}})
+        held = check_prices.check(self.ledger(), prices, date(2029, 2, 1), events)[0]
+        self.assertEqual(set(held), {"GONE3"})
 
     def test_terminal_summary_has_no_tickers(self):
         prices = book({"HELD3": {(1, 2): "10"}})

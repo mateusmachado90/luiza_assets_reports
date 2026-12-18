@@ -68,7 +68,7 @@ warning. Terminal output has counts and row numbers only; tickers and values go 
 prices, found by the ledger's bond name (type and maturity year). `market/cotahist.py` reads B3's
 COTAHIST yearly files, with header and trailer checks, and `PriceBook` gives the
 close on or before a date, joining renamed tickers. COTAHIST prices are not
-split-adjusted (#11). `check-prices` checks them against the held
+adjusted for splits or bonus shares, so valuation uses `ledger/quantities.py`. `check-prices` checks them against the held
 assets. Market data is public and can be fetched again, so its cache is in
 `~/.cache/luiza-reports/` (`$XDG_CACHE_HOME`), not in `output/`.
 
@@ -94,9 +94,11 @@ deterministic parsers (`notes/`), and never with an LLM. A note that
 fails its own printed totals is a parsing problem, never a ledger error. It
 compares both directions and only alerts. Keep names and values out of its
 terminal output: they belong in the private report, in the git-ignored
-`output/` folder with everything else the tool generates. Ticker renames and
-splits are public market data, tracked in `config/corporate_events.json` with
-a source per entry. Excluded files and acknowledged findings go in the private
+`output/` folder with everything else the tool generates. Ticker renames,
+splits and bonus shares are public market data, tracked in `config/corporate_events.json`
+with a source per entry (`ledger/events.py`). `ledger/quantities.py` rebuilds the units held
+on a date from them, and `check-events` finds B3 events the file lacks. Each split says
+whether the ledger was `ledger_adjusted` for it. Excluded files and acknowledged findings go in the private
 config (`~/.config/luiza-reports/notes.json`), not in code.
 
 Dependencies are declared in `pyproject.toml` and locked in `uv.lock`;
@@ -107,6 +109,7 @@ uv run ruff check && uv run pytest   # lint and offline tests, the same as CI
 uv run check-ledger                  # validate the ledger
 uv run check-notes                   # check the ledger against the trading notes
 uv run refresh-market-data           # refresh the CDI and Ibovespa caches
+uv run check-events                  # B3 splits and bonus shares missing from config/
 uv run check-prices                  # B3 prices against the held assets (first run downloads ~100 MB a year)
 uv run rough-report                  # prototype charts, written to output/
 LUIZA_LIVE_TEST=1 uv run pytest tests/test_live_sheet.py   # opt-in, real sheet

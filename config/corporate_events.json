@@ -1,21 +1,35 @@
 {
-  "renames": {
-    "TRPL4": "ISAE4"
-  },
+  "renames": {"TRPL4": "ISAE4"},
   "splits": [
-    {"ticker": "BBAS3", "ex_date": "2024-04-16", "old": 1, "new": 2,
-     "source": "https://investalk.bb.com.br/noticias/mercado/banco-do-brasil-anuncia-split-de-acoes-saiba-o-que-significa"},
-    {"ticker": "CPTS11", "ex_date": "2023-09-26", "old": 1, "new": 10,
-     "source": "https://fiis.com.br/noticias/fundo-imobiliario-cpts11-desdobramento-cotas/"},
-    {"ticker": "AURA33", "ex_date": "2024-07-11", "old": 1, "new": 3,
-     "source": "https://financenews.com.br/2024/07/aura-aura33-anuncia-conclusao-de-desdobramento-de-bdrs/"},
-    {"ticker": "VINO11", "ex_date": "2023-08-07", "old": 1, "new": 5,
-     "source": "https://statusinvest.com.br/fundos-imobiliarios/vino11"},
-    {"ticker": "BCFF11", "ex_date": "2023-11-29", "old": 1, "new": 8,
-     "source": "https://fiis.com.br/noticias/fundo-imobiliario-bcff11-descobramento-cotas-jvj"},
-    {"ticker": "RBVA11", "ex_date": "2025-05-09", "old": 1, "new": 10,
-     "source": "https://fiis.com.br/noticias/fundo-imobiliario-rbva11-desdobramento-cotas/"},
-    {"ticker": "HGBS11", "ex_date": "2025-05-12", "old": 1, "new": 10,
-     "source": "https://www.nordinvestimentos.com.br/blog/fundo-imobiliario-hgbs11-aprova-desdobramento-de-cotas"}
+    {"ticker": "BBAS3", "ex_date": "2024-04-16", "old": 1, "new": 2, "source": "https://investalk.bb.com.br/noticias/mercado/banco-do-brasil-anuncia-split-de-acoes-saiba-o-que-significa", "ledger_adjusted": true},
+    {"ticker": "CPTS11", "ex_date": "2023-09-26", "old": 1, "new": 10, "source": "https://fiis.com.br/noticias/fundo-imobiliario-cpts11-desdobramento-cotas/", "ledger_adjusted": true},
+    {"ticker": "AURA33", "ex_date": "2024-07-11", "old": 1, "new": 3, "source": "https://financenews.com.br/2024/07/aura-aura33-anuncia-conclusao-de-desdobramento-de-bdrs/", "ledger_adjusted": true},
+    {"ticker": "VINO11", "ex_date": "2023-08-07", "old": 1, "new": 5, "source": "https://statusinvest.com.br/fundos-imobiliarios/vino11", "ledger_adjusted": true},
+    {"ticker": "BCFF11", "ex_date": "2023-11-29", "old": 1, "new": 8, "source": "https://fiis.com.br/noticias/fundo-imobiliario-bcff11-descobramento-cotas-jvj", "ledger_adjusted": true},
+    {"ticker": "RBVA11", "ex_date": "2025-05-09", "old": 1, "new": 10, "source": "https://fiis.com.br/noticias/fundo-imobiliario-rbva11-desdobramento-cotas/", "ledger_adjusted": true},
+    {"ticker": "HGBS11", "ex_date": "2025-05-12", "old": 1, "new": 10, "source": "https://www.nordinvestimentos.com.br/blog/fundo-imobiliario-hgbs11-aprova-desdobramento-de-cotas", "ledger_adjusted": true},
+    {"ticker": "AMAR3", "ex_date": "2023-10-25", "old": 5, "new": 1, "ledger_adjusted": false, "source": "https://sistemaswebb3-listados.b3.com.br/listedCompaniesProxy/CompanyCall/GetListedSupplementCompany/eyJpc3N1aW5nQ29tcGFueSI6IkFNQVIiLCJsYW5ndWFnZSI6InB0LWJyIn0="},
+    {"ticker": "TORD11", "ex_date": "2025-06-05", "old": 6, "new": 1, "ledger_adjusted": false, "source": "https://sistemaswebb3-listados.b3.com.br/fundsProxy/fundsCall/GetListedSupplementFunds/eyJpZGVudGlmaWVyRnVuZCI6IlRPUkQiLCJ0eXBlRnVuZCI6NywicGFnZU51bWJlciI6MSwicGFnZVNpemUiOjIwfQ=="}
+  ],
+  "bonuses": [
+    {"ticker": "CGRA4", "ex_date": "2025-12-23", "percent": "16.378927", "source": "https://sistemaswebb3-listados.b3.com.br/listedCompaniesProxy/CompanyCall/GetListedSupplementCompany/eyJpc3N1aW5nQ29tcGFueSI6IkNHUkEiLCJsYW5ndWFnZSI6InB0LWJyIn0="},
+    {"ticker": "CMIG3", "ex_date": "2024-04-30", "percent": "30", "source": "https://sistemaswebb3-listados.b3.com.br/listedCompaniesProxy/CompanyCall/GetListedSupplementCompany/eyJpc3N1aW5nQ29tcGFueSI6IkNNSUciLCJsYW5ndWFnZSI6InB0LWJyIn0="},
+    {"ticker": "CYRE3", "ex_date": "2026-01-02", "percent": "18.958333333", "source": "https://sistemaswebb3-listados.b3.com.br/listedCompaniesProxy/CompanyCall/GetListedSupplementCompany/eyJpc3N1aW5nQ29tcGFueSI6IkNZUkUiLCJsYW5ndWFnZSI6InB0LWJyIn0="},
+    {"ticker": "EGIE3", "ex_date": "2025-11-27", "percent": "40", "source": "https://sistemaswebb3-listados.b3.com.br/listedCompaniesProxy/CompanyCall/GetListedSupplementCompany/eyJpc3N1aW5nQ29tcGFueSI6IkVHSUUiLCJsYW5ndWFnZSI6InB0LWJyIn0="},
+    {"ticker": "GGBR3", "ex_date": "2023-03-22", "percent": "5", "source": "https://query1.finance.yahoo.com/v8/finance/chart/GGBR3.SA?range=max&interval=1d&events=split"},
+    {"ticker": "GGBR3", "ex_date": "2024-04-18", "percent": "20", "source": "https://sistemaswebb3-listados.b3.com.br/listedCompaniesProxy/CompanyCall/GetListedSupplementCompany/eyJpc3N1aW5nQ29tcGFueSI6IkdHQlIiLCJsYW5ndWFnZSI6InB0LWJyIn0="},
+    {"ticker": "GGBR4", "ex_date": "2024-04-18", "percent": "20", "source": "https://sistemaswebb3-listados.b3.com.br/listedCompaniesProxy/CompanyCall/GetListedSupplementCompany/eyJpc3N1aW5nQ29tcGFueSI6IkdHQlIiLCJsYW5ndWFnZSI6InB0LWJyIn0="},
+    {"ticker": "GOAU4", "ex_date": "2025-12-19", "percent": "33.33", "source": "https://sistemaswebb3-listados.b3.com.br/listedCompaniesProxy/CompanyCall/GetListedSupplementCompany/eyJpc3N1aW5nQ29tcGFueSI6IkdPQVUiLCJsYW5ndWFnZSI6InB0LWJyIn0="},
+    {"ticker": "ITSA4", "ex_date": "2021-12-21", "percent": "5", "source": "https://query1.finance.yahoo.com/v8/finance/chart/ITSA4.SA?range=max&interval=1d&events=split"},
+    {"ticker": "ITSA4", "ex_date": "2022-11-11", "percent": "10", "source": "https://query1.finance.yahoo.com/v8/finance/chart/ITSA4.SA?range=max&interval=1d&events=split"},
+    {"ticker": "ITSA4", "ex_date": "2023-11-28", "percent": "5", "source": "https://query1.finance.yahoo.com/v8/finance/chart/ITSA4.SA?range=max&interval=1d&events=split"},
+    {"ticker": "ITSA4", "ex_date": "2024-12-03", "percent": "5", "source": "https://query1.finance.yahoo.com/v8/finance/chart/ITSA4.SA?range=max&interval=1d&events=split"},
+    {"ticker": "ITSA4", "ex_date": "2025-12-19", "percent": "2", "source": "https://sistemaswebb3-listados.b3.com.br/listedCompaniesProxy/CompanyCall/GetListedSupplementCompany/eyJpc3N1aW5nQ29tcGFueSI6IklUU0EiLCJsYW5ndWFnZSI6InB0LWJyIn0="},
+    {"ticker": "ROMI3", "ex_date": "2022-10-03", "percent": "10", "source": "https://query1.finance.yahoo.com/v8/finance/chart/ROMI3.SA?range=max&interval=1d&events=split"},
+    {"ticker": "ROMI3", "ex_date": "2023-04-04", "percent": "10", "source": "https://query1.finance.yahoo.com/v8/finance/chart/ROMI3.SA?range=max&interval=1d&events=split"},
+    {"ticker": "ROMI3", "ex_date": "2024-04-02", "percent": "5", "source": "https://sistemaswebb3-listados.b3.com.br/listedCompaniesProxy/CompanyCall/GetListedSupplementCompany/eyJpc3N1aW5nQ29tcGFueSI6IlJPTUkiLCJsYW5ndWFnZSI6InB0LWJyIn0="},
+    {"ticker": "SLCE3", "ex_date": "2026-01-02", "percent": "12.5", "source": "https://sistemaswebb3-listados.b3.com.br/listedCompaniesProxy/CompanyCall/GetListedSupplementCompany/eyJpc3N1aW5nQ29tcGFueSI6IlNMQ0UiLCJsYW5ndWFnZSI6InB0LWJyIn0="},
+    {"ticker": "TRIS3", "ex_date": "2025-12-15", "percent": "30.007897757", "source": "https://sistemaswebb3-listados.b3.com.br/listedCompaniesProxy/CompanyCall/GetListedSupplementCompany/eyJpc3N1aW5nQ29tcGFueSI6IlRSSVMiLCJsYW5ndWFnZSI6InB0LWJyIn0="},
+    {"ticker": "VBBR3", "ex_date": "2025-11-26", "percent": "7.11023515914", "source": "https://sistemaswebb3-listados.b3.com.br/listedCompaniesProxy/CompanyCall/GetListedSupplementCompany/eyJpc3N1aW5nQ29tcGFueSI6IlZCQlIiLCJsYW5ndWFnZSI6InB0LWJyIn0="}
   ]
 }
