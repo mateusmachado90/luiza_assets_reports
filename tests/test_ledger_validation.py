@@ -11,9 +11,9 @@ from unittest.mock import patch
 sys.path[:0] = [str(Path(__file__).parent), str(Path(__file__).parents[1] / "scripts")]
 
 import ledger_fixtures as fake
-import validate_ledger
+import check_ledger
 from ledger_model import CATEGORIES, ERROR, WARNING, build_ledger, positions
-from ledger_validation import CODES, check_ledger, details, summary
+from ledger_validation import CODES, validate, details, summary
 
 TODAY = date(2029, 6, 1)
 SATURDAY = date(2029, 1, 6)
@@ -26,13 +26,13 @@ def sale(ticker="TEST3", quantity=2, price=10, total=20, **other):
 
 
 def codes(rows, today=TODAY):
-    return [(found.code, found.row) for found in check_ledger(rows, today).findings]
+    return [(found.code, found.row) for found in validate(rows, today).findings]
 
 
 class ModelTest(unittest.TestCase):
     def test_every_category_is_accepted_without_findings(self):
         rows = [fake.row(f"T{n}", category=category) for n, category in enumerate(sorted(CATEGORIES))]
-        ledger = check_ledger(rows, TODAY)
+        ledger = validate(rows, TODAY)
         self.assertEqual(ledger.findings, [])
         self.assertEqual(len(ledger.transactions), len(CATEGORIES))
 
@@ -71,7 +71,7 @@ class ErrorsTest(unittest.TestCase):
         }
         for code, row in cases.items():
             with self.subTest(code):
-                ledger = check_ledger([row], TODAY)
+                ledger = validate([row], TODAY)
                 self.assertEqual(ledger.transactions, [])
                 self.assertEqual([found.code for found in ledger.errors], [code] * len(ledger.errors))
                 self.assertIn(code, [found.code for found in ledger.errors])
@@ -79,10 +79,10 @@ class ErrorsTest(unittest.TestCase):
     def test_sale_with_positive_quantity_or_total_fails(self):
         for row in (fake.row(operation="Venda", quantity=2, total=-20),
                     fake.row(operation="Venda", quantity=-2, total=20)):
-            self.assertEqual([found.code for found in check_ledger([row], TODAY).errors], ["sign"])
+            self.assertEqual([found.code for found in validate([row], TODAY).errors], ["sign"])
 
     def test_blank_ticker_and_total(self):
-        found = check_ledger([fake.row(ticker=None, total=None)], TODAY).errors
+        found = validate([fake.row(ticker=None, total=None)], TODAY).errors
         self.assertEqual({(f.code, f.column) for f in found},
                          {("blank-field", "Ticker"), ("blank-field", "Preço total")})
 
@@ -90,7 +90,7 @@ class ErrorsTest(unittest.TestCase):
 class WarningsTest(unittest.TestCase):
     def test_blank_category_is_inherited_with_a_warning(self):
         rows = [fake.row("FUND11", category="RV-FII"), fake.row("FUND11", 3, 10, 30, category=None)]
-        ledger = check_ledger(rows, TODAY)
+        ledger = validate(rows, TODAY)
         self.assertEqual([(f.code, f.row, f.severity) for f in ledger.findings],
                          [("category-inherited", 3, WARNING)])
         self.assertEqual(ledger.transactions[1].category, "RV-FII")
@@ -107,7 +107,7 @@ class WarningsTest(unittest.TestCase):
 
     def test_out_of_order_rows_are_sorted_and_reported(self):
         rows = [fake.row("LATE3", day=date(2029, 1, 10)), fake.row("EARLY3", day=date(2029, 1, 9))]
-        ledger = check_ledger(rows, TODAY)
+        ledger = validate(rows, TODAY)
         self.assertEqual([t.ticker for t in ledger.transactions], ["EARLY3", "LATE3"])
         self.assertEqual([(f.code, f.row) for f in ledger.findings], [("out-of-order", 3)])
 
@@ -130,7 +130,7 @@ class WarningsTest(unittest.TestCase):
             sale("IRRF3", 2, 10, 20, tax=1),  # Sale that leaves out the IRRF.
             fake.row("OFF3", 2, 10, 25),  # Unexplained difference.
         ]
-        ledger = check_ledger(rows, TODAY)
+        ledger = validate(rows, TODAY)
         self.assertEqual([(f.code, f.row) for f in ledger.findings if f.code.startswith("total")],
                          [("total-omits-irrf", 5), ("total-differs", 6)])
         self.assertEqual([t.total for t in ledger.transactions],
@@ -163,19 +163,19 @@ class ReportTest(unittest.TestCase):
     ROWS = [fake.row("SECRET3", category=None), fake.row("OTHER3", 2, 10, 25)]
 
     def test_terminal_summary_has_no_names_or_values(self):
-        text = summary(check_ledger(self.ROWS, TODAY))
+        text = summary(validate(self.ROWS, TODAY))
         self.assertIn("1 x", text)
         self.assertIn("Rows: 2", text)
         for private in ("SECRET3", "OTHER3", "25"):
             self.assertNotIn(private, text)
 
     def test_details_have_names_and_values(self):
-        text = details(check_ledger(self.ROWS, TODAY))
+        text = details(validate(self.ROWS, TODAY))
         self.assertIn("OTHER3", text)
         self.assertIn("expected 20", text)
 
     def test_severities_are_errors_or_warnings(self):
-        for found in check_ledger(self.ROWS, TODAY).findings:
+        for found in validate(self.ROWS, TODAY).findings:
             self.assertIn(found.severity, (ERROR, WARNING))
 
 
@@ -183,17 +183,17 @@ class CommandTest(unittest.TestCase):
     def run_command(self, rows, *extra):
         with tempfile.TemporaryDirectory() as folder, \
                 patch.dict("os.environ", {"LUIZA_SHEET_URL": "synthetic"}), \
-                patch.object(validate_ledger, "read_sheet", return_value=rows), \
+                patch.object(check_ledger, "read_sheet", return_value=rows), \
                 patch("builtins.print"):
             report = Path(folder, "report.md")
             with patch("note_report.PRIVATE_FOLDERS", (Path(folder).resolve(),)):
-                status = validate_ledger.main(["--report", str(report), *extra])
+                status = check_ledger.main(["--report", str(report), *extra])
             return status, report.read_text() if report.exists() else None
 
     def test_exit_status(self):
-        self.assertEqual(self.run_command([fake.row()])[0], validate_ledger.OK)
-        self.assertEqual(self.run_command([fake.row(day=SATURDAY)])[0], validate_ledger.WARNINGS)
-        self.assertEqual(self.run_command([fake.row(operation="Aluguel")])[0], validate_ledger.ERRORS)
+        self.assertEqual(self.run_command([fake.row()])[0], check_ledger.OK)
+        self.assertEqual(self.run_command([fake.row(day=SATURDAY)])[0], check_ledger.WARNINGS)
+        self.assertEqual(self.run_command([fake.row(operation="Aluguel")])[0], check_ledger.ERRORS)
 
     def test_writes_the_private_report(self):
         _, text = self.run_command([fake.row("SECRET3", 2, 10, 25)])

@@ -32,7 +32,7 @@ CODES = {  # Code -> generic description, safe to print. The severity is set whe
 }  # fmt: skip
 
 
-def check_ledger(rows, today):
+def validate(rows, today):
     """Build the ledger from plain rows and run every check. Returns a Ledger."""
     ledger = build_ledger(rows)
     for check in (weekends, duplicates, totals, mixed_categories, negative_positions):

@@ -105,7 +105,7 @@ source it read.
 
 ```bash
 uv run scripts/ledger_summary.py                               # read the sheet
-uv run scripts/validate_ledger.py                              # validate the ledger
+uv run scripts/check_ledger.py                              # validate the ledger
 uv run scripts/check_notes.py                                  # check the sheet against the notes
 uv run scripts/check_notes.py --notes-only                     # only test that the notes can be read
 uv run scripts/market_data.py                                  # refresh the CDI and Ibovespa caches
@@ -124,7 +124,7 @@ counts.
 
 `ledger_model.py` turns the sheet's rows into typed transactions (`Decimal` money,
 sales negative, blank fees and IRRF as zero) and net positions per ticker. It takes
-plain rows, so it doesn't depend on where they come from. `validate_ledger.py` runs
+plain rows, so it doesn't depend on where they come from. `check_ledger.py` runs
 the checks of issues #4, #7 and #31. It only reports: **nothing is corrected**, and a
 row that can't be used is left out and listed as an error.
 

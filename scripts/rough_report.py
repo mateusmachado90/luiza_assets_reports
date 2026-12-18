@@ -8,7 +8,7 @@ issues in the roadmap (#7, #9, #11, #12, #13, #14). Shortcuts taken here:
   - Cash funds (Caixinha, Nu Reserva): balance accrued at 100% of the CDI.
   - Contribution: R$ 200 at the start of each month with activity.
   - Rows with errors are left out and oversold positions count as zero. Both are listed by
-    validate_ledger.py, and the counts are printed here.
+    check_ledger.py, and the counts are printed here.
 Everything is written to the ignored output/ folder. The terminal shows counts only.
 
 Usage:
@@ -25,7 +25,7 @@ from pathlib import Path
 
 from ledger_model import CASH, positions
 from ledger_source import LedgerError, read_sheet
-from ledger_validation import check_ledger
+from ledger_validation import validate
 from market_data import load_cdi, load_ibovespa
 from market_types import MarketDataError
 from market_yahoo import fetch_closes
@@ -134,7 +134,7 @@ def main(args):
         url = os.environ.get("LUIZA_SHEET_URL")
         if not url:
             raise LedgerError("Set LUIZA_SHEET_URL to the URL of the ledger tab. See README.md.")
-        ledger = check_ledger(read_sheet(url), datetime.now().date())
+        ledger = validate(read_sheet(url), datetime.now().date())
         transactions = ledger.transactions
         first = transactions[0].day
         cdi, ibovespa = load_cdi(first), load_ibovespa(first)
@@ -180,7 +180,7 @@ def main(args):
         text, note,
     )
     print(f"{len(transactions)} transactions, {len(days)} dates, {last} last data date")
-    print(f"Validation: {len(ledger.errors)} errors, {len(ledger.warnings)} warnings (see validate_ledger.py)")
+    print(f"Validation: {len(ledger.errors)} errors, {len(ledger.warnings)} warnings (see check_ledger.py)")
     print(f"{prices.missing} tickers without Yahoo data, valued at their last ledger price")
     print("Wrote output/pie-allocation.png and output/returns-vs-benchmarks.png")
 

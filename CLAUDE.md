@@ -65,7 +65,7 @@ add new ones with `uv add`.
 
 ```bash
 uv run scripts/ledger_summary.py
-uv run scripts/validate_ledger.py   # typed ledger and validation, private report in output/
+uv run scripts/check_ledger.py   # typed ledger and validation, private report in output/
 uv run scripts/check_notes.py
 uv run scripts/market_data.py   # CDI and Ibovespa, cached in ~/.cache/luiza-reports/
 uv run python -m unittest discover tests
