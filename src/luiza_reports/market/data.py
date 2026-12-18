@@ -8,38 +8,40 @@ When a source is down, the cache is used if it covers the period, with a warning
 
 Usage:
   uv run refresh-market-data [--start YYYY-MM-DD]   refresh the caches and print the data dates
+
+The IPCA of a month comes out days after it ends, and is dated the first day of the month.
+The Tesouro prices (tesouro.py) have their own, once-a-day, cache.
 """
 
 import json
 import os
 import sys
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 from decimal import Decimal
 from pathlib import Path
-from zoneinfo import ZoneInfo
 
-from luiza_reports.market.bcb import fetch_cdi
+from luiza_reports.market.bcb import fetch_cdi, fetch_ipca
+from luiza_reports.market.cache import default_cache_dir, today
+from luiza_reports.market.tesouro import load_tesouro
 from luiza_reports.market.types import MarketDataError, Series
 from luiza_reports.market.yahoo import fetch_ibovespa
 
 DEFAULT_START = date(2021, 1, 1)
 OVERLAP = timedelta(days=7)  # Refetched on every refresh, to pick up late corrections.
-SOURCES = {"cdi": fetch_cdi, "ibovespa": fetch_ibovespa}
-
-
-def default_cache_dir():
-    """$XDG_CACHE_HOME/luiza-reports, or ~/.cache/luiza-reports. Evaluated on every call."""
-    base = os.environ.get("XDG_CACHE_HOME")
-    return (Path(base) if base and os.path.isabs(base) else Path.home() / ".cache") / "luiza-reports"
-
-
-def today():
-    return datetime.now(ZoneInfo("America/Sao_Paulo")).date()
+# The IPCA of a month is dated its first day and published days after the month ends, so a
+# refresh must look back far enough to find the months published since the last one.
+OVERLAPS = {"ipca": timedelta(days=100)}
+SOURCES = {"cdi": fetch_cdi, "ipca": fetch_ipca, "ibovespa": fetch_ibovespa}
 
 
 def load_cdi(start=DEFAULT_START, end=None, cache_dir=None, fetch=None):
     """Daily CDI rates in percent. Today's rate is usually not published yet."""
     return load("cdi", start, end, cache_dir, fetch)
+
+
+def load_ipca(start=DEFAULT_START, end=None, cache_dir=None, fetch=None):
+    """Monthly IPCA variation in percent, dated the first day of each month."""
+    return load("ipca", start, end, cache_dir, fetch)
 
 
 def load_ibovespa(start=DEFAULT_START, end=None, cache_dir=None, fetch=None):
@@ -55,7 +57,7 @@ def load(name, start, end, cache_dir, fetch):
     covered = cached is not None and cached["covered_from"] <= start
     values = dict(cached["values"]) if covered else {}
     # Fetch only what the cache lacks; the whole period when it starts too late.
-    since = max(start, cached["covered_to"] - OVERLAP) if covered else start
+    since = max(start, cached["covered_to"] - OVERLAPS.get(name, OVERLAP)) if covered else start
     warnings = []
     if not covered or cached["covered_to"] < end:
         try:
@@ -100,7 +102,7 @@ def write_cache(path, covered_from, covered_to, values):
 
 def describe(series):
     lines = [
-        f"{series.name}: {len(series.values)} days, "
+        f"{series.name}: {len(series.values)} {'months' if series.name == 'ipca' else 'days'}, "
         f"{series.first_date} to {series.last_date} (last data date)"
     ]
     return lines + [f"  Warning: {warning}" for warning in series.warnings]
@@ -117,8 +119,12 @@ def main(args=None):
     elif args:
         sys.exit(__doc__)
     try:
-        for series in (load_cdi(start), load_ibovespa(start)):
+        for series in (load_cdi(start), load_ipca(start), load_ibovespa(start)):
             print("\n".join(describe(series)))
+        book = load_tesouro(start)
+        print(f"tesouro: {len(book.prices)} bonds, last data date {book.last_date}")
+        for warning in book.warnings:
+            print(f"  Warning: {warning}")
     except MarketDataError as error:
         sys.exit(f"Error: {error}")
 

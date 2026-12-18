@@ -244,7 +244,14 @@ be deleted at any time.
   and the command fails otherwise. `--start YYYY-MM-DD` sets the first day
   (default 2021-01-01).
 
-IPCA and Tesouro prices, also part of #10, are not fetched yet.
+- **IPCA**: monthly variation (SGS series 433) in percent, dated the first day of the
+  month. The latest month comes out days after it ends, so each refresh looks back 100
+  days, and the last data date shows how far it goes.
+- **Tesouro Direto**: the morning base price (`PU Base Manha`) of each bond, from the
+  Tesouro Transparente CSV (about 15 MB). It is downloaded at most once a day, and only
+  the bond types the ledger can hold and the days since the start are cached. A ledger
+  bond is found by its type and maturity year, as in `Tesouro IPCA+ 2035`. A name that
+  matches no bond, or two bonds of the same year, gets no price and is never guessed.
 
 ### Checking the ledger against the notes
 
