@@ -66,6 +66,7 @@ add new ones with `uv add`.
 ```bash
 uv run scripts/ledger_summary.py
 uv run scripts/check_notes.py
+uv run scripts/market_data.py   # CDI and Ibovespa, cached in output/cache/
 uv run python -m unittest discover tests
 LUIZA_LIVE_TEST=1 uv run python -m unittest tests.test_live_sheet  # opt-in, real sheet
 LUIZA_LIVE_TEST=1 uv run python -m unittest tests.test_live_drive  # opt-in, real notes folder
