@@ -9,7 +9,8 @@ from collections import Counter
 from datetime import date
 from decimal import Decimal
 
-from luiza_reports.ledger.model import CASH, WARNING, Finding, build_ledger, positions
+from luiza_reports.ledger.classes import known_classes
+from luiza_reports.ledger.model import CASH, SHEET, WARNING, Finding, build_ledger, positions
 
 CENT = Decimal("0.01")
 MATURITY = re.compile(r"Venc\.?\s*(\d{2})/(\d{2})/(\d{4})", re.IGNORECASE)
@@ -27,17 +28,21 @@ CODES = {  # Code -> generic description, safe to print. The severity is set whe
     "total-differs": "total differs from quantity x price and fees",
     "sub-cent": "total has digits below one cent",
     "mixed-category": "ticker recorded with more than one category",
+    "class-missing": "ticker has no class in any row, and none can be derived",
+    "unknown-class": "class is not in config/asset_classes.json",
+    "mixed-class": "ticker recorded with more than one class",
     "negative-position": "position went below zero",
     "past-maturity": "position still open after the maturity date in the ticker",
 }  # fmt: skip
 
 
-def validate(rows, today):
+def validate(rows, today, classes=None):
     """Build the ledger from plain rows and run every check. Returns a Ledger."""
     ledger = build_ledger(rows)
     for check in (weekends, duplicates, totals, mixed_categories, negative_positions):
         ledger.findings.extend(check(ledger.transactions))
     ledger.findings.extend(past_maturity(ledger.transactions, today))
+    ledger.findings.extend(class_findings(ledger.transactions, known_classes() if classes is None else classes))
     ledger.findings.sort(key=lambda found: (found.row or 0, found.code))
     return ledger
 
@@ -90,6 +95,27 @@ def mixed_categories(transactions):
     return [warn("mixed-category", next(iter(kinds.values())), "Categoria",
                  f"{ticker} appears as {', '.join(sorted(kinds))}.")
             for ticker, kinds in categories.items() if len(kinds) > 1]
+
+
+def class_findings(transactions, classes):
+    """Rows keep their class even when it is unknown or ambiguous: these only report."""
+    recorded, found = {}, []
+    for t in transactions:
+        recorded.setdefault(t.ticker, {})
+        if t.class_source == SHEET:
+            recorded[t.ticker].setdefault(t.classe, t)
+        if t.class_source == SHEET and t.classe not in classes:
+            found.append(warn("unknown-class", t, "Classe", f"{t.ticker}: '{t.classe}' is not a known class."))
+    first = {}
+    for t in transactions:
+        first.setdefault(t.ticker, t)
+    for ticker, kinds in recorded.items():
+        if len(kinds) > 1:
+            found.append(warn("mixed-class", next(iter(kinds.values())), "Classe",
+                              f"{ticker} appears as {', '.join(sorted(kinds))}."))
+        elif not kinds and first[ticker].class_source is None:
+            found.append(warn("class-missing", first[ticker], "Classe", f"{ticker} has no class."))
+    return found
 
 
 def negative_positions(transactions):

@@ -174,7 +174,23 @@ row that can't be used is left out and listed as an error.
 - The terminal shows counts, row numbers and column names. Tickers and values go to
   `output/ledger-validation.md`. Exit status: 0 clean, 1 warnings, 2 errors.
 
-### Stock and fund prices
+### Asset classes (`Classe`)
+
+`Categoria` is the instrument (stock, FII, ETF, CDB...) and decides how it is priced.
+`Classe` is why you hold it, and decides the allocation: an ETF can be gold, the dollar,
+US stocks or crypto (issue #47).
+
+- Fill `Classe` once per ticker. A blank cell takes the ticker's other explicit value, and
+  the class is **one per ticker**, so the allocation sums to 100%.
+- Fixed income and cash derive it when blank: Caixinha and Nu Reserva are Pós-fixado,
+  NTN-B is Inflação, LTN is Prefixado, and a CDB follows its ticker text (`IPCA` is
+  Inflação, `CDI` is Pós-fixado, a bare rate is Prefixado). An explicit value wins.
+- The names must be in `config/asset_classes.json`, with two facets per class: its
+  currency and whether it hedges inflation. Reports can then show, for example, the share
+  exposed to USD. The file has only generic names. Which ticker has which class stays in
+  the private sheet.
+- Warnings, never errors, because the row is still a valid transaction: a ticker with no
+  class (once per ticker), a class not in the file, and a ticker with two classes.
 
 `market/cotahist.py` reads B3's official COTAHIST files (issue #9): one ZIP per year,
 about 100 MB, with the closing price of every ticker and day. `check-prices` loads

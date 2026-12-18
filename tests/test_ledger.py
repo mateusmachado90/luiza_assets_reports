@@ -17,8 +17,8 @@ TABS = {"sheets": [
     {"properties": {"sheetId": 42, "title": "Ledger's tab"}},
 ]}  # fmt: skip
 # Unformatted values: 47120 is 02/01/2029. Trailing blank cells are omitted, as the API does.
-BUY = [47120, "Compra", "TEST3", "RV-Ações", 10, 123.45, 0.05, "", 1234.55]
-SELL = [47152, "Venda", "TEST3", "RV-Ações", -1, 100, "", "", -100, "", "a, b; c"]
+BUY = [47120, "Compra", "TEST3", "", "RV-Ações", 10, 123.45, 0.05, "", 1234.55]
+SELL = [47152, "Venda", "TEST3", "", "RV-Ações", -1, 100, "", "", -100, "", "a, b; c"]
 
 
 class FakeResponse:
@@ -100,7 +100,7 @@ class ReadSheetTest(unittest.TestCase):
 
 class ParseCellsTest(unittest.TestCase):
     def test_float_noise_is_removed_but_real_digits_stay(self):
-        noisy = [*BUY[:5], 0.1 + 0.2, "", "", 1234.5678]
+        noisy = [*BUY[:6], 0.1 + 0.2, "", "", 1234.5678]
         row = parse_cells([COLUMNS, noisy])[0]
         self.assertEqual(row["Preço por cota"], Decimal("0.3"))
         self.assertEqual(row["Preço total"], Decimal("1234.5678"))
@@ -109,7 +109,7 @@ class ParseCellsTest(unittest.TestCase):
         cases = [
             (["02/01/2029", *BUY[1:]], "Row 2: 'Data' is not a date"),
             ([47120.5, *BUY[1:]], "Row 2: 'Data' is not a date"),
-            ([*BUY[:8], "1.234,55"], "Row 2: 'Preço total' is not a number"),
+            ([*BUY[:9], "1.234,55"], "Row 2: 'Preço total' is not a number"),
             ([*BUY[:2], 3, *BUY[3:]], "Row 2: 'Ticker' is not text"),
         ]
         for row, message in cases:

@@ -33,11 +33,7 @@ from luiza_reports.sources.sheet import LedgerError, read_sheet
 
 CONTRIBUTION = Decimal(200)
 STALE_DAYS = 10  # A Yahoo series that ended earlier than this is a ticker that stopped trading.
-GROUPS = {  # Ledger category -> pie slice.
-    "RV-Ações": "Ações", "RV-FII": "FIIs", "RV-ETF": "ETFs", "RF-CDB": "Renda fixa",
-    "RF-NTN-B": "Renda fixa", "RF-LTN": "Renda fixa", "CX-Fundo-CDI": "Caixa",
-    "RV-BDR": "Outros", "RV-FI-Infra": "Outros",
-}  # fmt: skip
+NO_CLASS = "Sem classe"  # Tickers whose Classe is still blank (a warning of check-ledger).
 MONTHS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto",
           "setembro", "outubro", "novembro", "dezembro"]  # fmt: skip
 
@@ -109,14 +105,14 @@ def value_at(transactions, prices, cash, day):
     cost = {}
     for t in transactions:  # Fixed income at cost.
         if t.day <= day and t.category.startswith("RF-"):
-            cost[t.category] = cost.get(t.category, 0) + t.total
-    for category, amount in cost.items():
-        slices[GROUPS[category]] = slices.get(GROUPS[category], 0) + max(amount, 0)
+            cost[t.classe or NO_CLASS] = cost.get(t.classe or NO_CLASS, 0) + t.total
+    for group, amount in cost.items():
+        slices[group] = slices.get(group, 0) + max(amount, 0)
     for ticker, position in positions(transactions, day).items():
         if position.category.startswith("RV-") and position.quantity > 0:  # Oversold: see the validation.
             price = prices.at(ticker, day)
             if price:
-                group = GROUPS[position.category]
+                group = position.classe or NO_CLASS
                 slices[group] = slices.get(group, 0) + position.quantity * price
     slices["Caixa"] = slices.get("Caixa", 0) + max(cash.get(day, Decimal(0)), 0)
     return {name: value for name, value in slices.items() if value > 0}
