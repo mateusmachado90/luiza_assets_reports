@@ -63,8 +63,9 @@ names and facets are in `config/asset_classes.json`. A missing or unknown class 
 warning. Terminal output has counts and row numbers only; tickers and values go to
 `output/ledger-validation.md`.
 
-`market/data.py` fetches the CDI (Banco Central) and the Ibovespa (Yahoo,
-unofficial, refused if not daily). `market/cotahist.py` reads B3's
+`market/data.py` fetches the CDI and the monthly IPCA (Banco Central) and the Ibovespa
+(Yahoo, unofficial, refused if not daily). `market/tesouro.py` has the Tesouro Direto
+prices, found by the ledger's bond name (type and maturity year). `market/cotahist.py` reads B3's
 COTAHIST yearly files, with header and trailer checks, and `PriceBook` gives the
 close on or before a date, joining renamed tickers. COTAHIST prices are not
 split-adjusted (#11). `check-prices` checks them against the held
