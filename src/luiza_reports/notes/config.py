@@ -12,28 +12,12 @@ import hashlib
 import json
 from collections import Counter
 from dataclasses import dataclass, field
-from datetime import date
 from fractions import Fraction
 from pathlib import Path
 
+from luiza_reports.ledger.events import EVENTS_PATH, Bonus, EventsError, Split, load_events
 from luiza_reports.notes.files import NotesError
-from luiza_reports.paths import REPO
 from luiza_reports.settings import config_folder
-
-EVENTS_PATH = REPO / "config" / "corporate_events.json"
-
-SPLIT_KEYS = {"ticker", "ex_date", "old", "new"}  # Plus an optional "source", for the owner.
-
-
-@dataclass(frozen=True)
-class Split:
-    """A split or reverse split: `old` units became `new` units from ex_date on."""
-
-    ticker: str  # As in the ledger, after renames.
-    ex_date: date  # First trading day with the new quantities.
-    old: int
-    new: int
-    source: str = ""
 
 
 @dataclass
@@ -42,16 +26,20 @@ class Config:
     renames: dict[str, str] = field(default_factory=dict)  # Ticker in the notes: in the ledger.
     acknowledged: list[str] = field(default_factory=list)  # IDs from the detailed report.
     splits: list[Split] = field(default_factory=list)
+    bonuses: list[Bonus] = field(default_factory=list)
 
     def is_excluded(self, name):
         # Exact names first: real file names have brackets, which are pattern syntax.
         return any(name == item or fnmatch.fnmatchcase(name, item) for item in self.exclude)
 
     def split_factor(self, ticker, day):
-        """How many units of today one unit traded on `day` became."""
+        """How many units of today one unit traded on `day` is written as in the ledger.
+
+        Only the splits the ledger was rewritten for count: the others leave its quantities
+        as they were on the day of the trade, like the notes."""
         factor = Fraction(1)
         for split in self.splits:
-            if split.ticker == ticker and day < split.ex_date:
+            if split.ticker == ticker and split.ledger_adjusted and day < split.ex_date:
                 factor *= Fraction(split.new, split.old)
         return factor
 
@@ -63,25 +51,21 @@ def config_path():
 def load_config(path, events_path=EVENTS_PATH):
     """Read the private settings in path and the corporate events. Both are optional."""
     private = read_json(path, {"exclude", "acknowledged"}, "The notes config")
-    events = read_json(events_path, {"renames", "splits"}, "config/corporate_events.json")
+    try:
+        events = load_events(events_path)
+    except EventsError as error:
+        raise NotesError(str(error)) from None
     config = Config(
         exclude=private.get("exclude", []),
         acknowledged=private.get("acknowledged", []),
-        renames=events.get("renames", {}),
+        renames=events.renames,
+        splits=events.splits,
+        bonuses=events.bonuses,
     )
-    splits = events.get("splits", [])
-    valid = (
-        all(isinstance(items, list) and all(isinstance(item, str) for item in items)
-            for items in (config.exclude, config.acknowledged))
-        and isinstance(config.renames, dict)
-        and all(isinstance(value, str) for value in config.renames.values())
-        and isinstance(splits, list)
-    )  # fmt: skip
-    if valid:
-        config.splits = [parse_split(item) for item in splits]
-        valid = None not in config.splits
+    valid = all(isinstance(items, list) and all(isinstance(item, str) for item in items)
+                for items in (config.exclude, config.acknowledged))  # fmt: skip
     if not valid:
-        raise NotesError("The notes config or config/corporate_events.json has an invalid format. See README.md.")
+        raise NotesError("The notes config has an invalid format. See README.md.")
     return config
 
 
@@ -94,27 +78,11 @@ def read_json(path, keys, name):
         raise NotesError(f"{name} could not be read as JSON.") from None
     if not isinstance(data, dict):
         raise NotesError(f"{name} has an invalid format. See README.md.")
-    if moved := data.keys() & {"renames", "splits"} - keys:
+    if moved := data.keys() & {"renames", "splits", "bonuses"} - keys:
         raise NotesError(f"{name}: move {' and '.join(sorted(moved))} to config/corporate_events.json.")
     if not data.keys() <= keys:
         raise NotesError(f"{name} has an invalid format. See README.md.")
     return data
-
-
-def parse_split(item):
-    """Return a Split, or None if the entry is invalid."""
-    if not isinstance(item, dict) or not SPLIT_KEYS <= item.keys() <= SPLIT_KEYS | {"source"}:
-        return None
-    ticker, old, new, source = item["ticker"], item["old"], item["new"], item.get("source", "")
-    counts = (old, new)
-    if not (isinstance(ticker, str) and isinstance(source, str)
-            and all(type(n) is int and n > 0 for n in counts) and old != new):  # fmt: skip
-        return None
-    try:
-        ex_date = date.fromisoformat(item["ex_date"])
-    except (TypeError, ValueError):
-        return None
-    return Split(ticker.upper(), ex_date, old, new, source)
 
 
 def assign_ids(findings):
