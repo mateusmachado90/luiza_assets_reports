@@ -8,11 +8,12 @@ import json
 import re
 from functools import cache
 
+from luiza_reports.ledger.categories import DI_FUND, RDB
 from luiza_reports.paths import REPO
 
 CLASSES_PATH = REPO / "config" / "asset_classes.json"
 FACETS = {"currency", "hedges_inflation"}
-CATEGORY_CLASSES = {"CX-Fundo-CDI": "Pós-fixado",  # model.CASH, which this module can't import.
+CATEGORY_CLASSES = {RDB: "Pós-fixado", DI_FUND: "Pós-fixado",
                      "RF-NTN-B": "Inflação", "RF-LTN": "Prefixado"}
 INFLATION = re.compile(r"\bIPCA\b", re.IGNORECASE)
 FLOATING = re.compile(r"\b(CDI|SELIC)\b", re.IGNORECASE)
@@ -45,7 +46,7 @@ def known_classes():
 
 
 def derived_class(category, ticker):
-    """The class of a fixed income or cash row, from its category and the contract text. Else None."""
+    """The class of a fixed income row, from its category and the contract text. Else None."""
     if category in CATEGORY_CLASSES:
         return CATEGORY_CLASSES[category]
     if category == "RF-CDB":

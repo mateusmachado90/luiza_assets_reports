@@ -11,17 +11,13 @@ from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
 
+from luiza_reports.ledger.categories import CATEGORIES, RESERVE
 from luiza_reports.ledger.classes import derived_class
 
 ZERO = Decimal(0)
 OPERATIONS = {  # Operation -> (side, day trade). Sales have negative quantity and total.
     "Compra": (1, False), "Venda": (-1, False),
     "Compra DayTrade": (1, True), "Venda DayTrade": (-1, True),
-}  # fmt: skip
-CASH = "CX-Fundo-CDI"  # Caixinha and Nu Reserva: only totals matter, quantity and price are optional.
-CATEGORIES = {
-    "RV-Ações", "RV-FII", "RV-ETF", "RV-BDR", "RV-FI-Infra",
-    "RF-CDB", "RF-NTN-B", "RF-LTN", CASH,
 }  # fmt: skip
 ERROR, WARNING = "error", "warning"
 SHEET, INHERITED, DERIVED = "sheet", "inherited", "derived"  # Where a class came from.
@@ -46,7 +42,7 @@ class Transaction:
     day_trade: bool
     ticker: str
     category: str
-    quantity: Decimal | None  # Signed, as in the sheet. None only in cash fund rows.
+    quantity: Decimal | None  # Signed, as in the sheet. None only in reserve rows (RDB, DI fund).
     price: Decimal | None
     settlement: Decimal  # Blank fees and IRRF mean zero.
     exchange: Decimal
@@ -143,7 +139,7 @@ def parse_row(number, row, categories, explicit=None):
         return None, [problem("unknown-category", "Categoria", f"Unknown category '{category}'.")]
 
     quantity, total = row["Qtde"], row["Preço total"]
-    if quantity is None and category != CASH:
+    if quantity is None and category not in RESERVE:
         return None, [problem("blank-quantity", "Qtde", f"{row['Ticker']} has no quantity.")]
     for column, value in (("Qtde", quantity), ("Preço total", total)):
         if value is not None and value * side < 0:

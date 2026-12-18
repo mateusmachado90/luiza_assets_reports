@@ -7,8 +7,9 @@ from datetime import date
 from pathlib import Path
 
 import ledger_fixtures as fake
+from luiza_reports.ledger.categories import DI_FUND, RDB
 from luiza_reports.ledger.classes import ClassesError, derived_class, known_classes, load_classes
-from luiza_reports.ledger.model import CASH, DERIVED, INHERITED, SHEET, build_ledger, positions
+from luiza_reports.ledger.model import DERIVED, INHERITED, SHEET, build_ledger, positions
 from luiza_reports.ledger.validation import validate
 
 TODAY = date(2029, 6, 1)
@@ -31,7 +32,7 @@ class TaxonomyTest(unittest.TestCase):
 
     def test_every_derived_class_is_in_the_taxonomy(self):
         derived = {derived_class(c, t) for c, t in (
-            (CASH, "Caixinha Teste"), ("RF-NTN-B", "X"), ("RF-LTN", "X"),
+            (RDB, "Caixinha Teste"), (DI_FUND, "Fundo Teste"), ("RF-NTN-B", "X"), ("RF-LTN", "X"),
             ("RF-CDB", "Banco 125% CDI"), ("RF-CDB", "Banco IPCA + 8,5%"), ("RF-CDB", "Banco 14,3%"))}
         self.assertLessEqual(derived, set(known_classes()))
 
@@ -72,7 +73,8 @@ class DerivationTest(unittest.TestCase):
     def test_other_categories(self):
         self.assertEqual(derived_class("RF-NTN-B", "Tesouro Teste 2040"), "Inflação")
         self.assertEqual(derived_class("RF-LTN", "Tesouro Teste 2030"), "Prefixado")
-        self.assertEqual(derived_class(CASH, "Caixinha Teste"), "Pós-fixado")
+        self.assertEqual(derived_class(RDB, "Caixinha Teste"), "Pós-fixado")
+        self.assertEqual(derived_class(DI_FUND, "Fundo Teste"), "Pós-fixado")
         self.assertIsNone(derived_class("RV-ETF", "TEST11"))
 
 
@@ -88,7 +90,7 @@ class ResolutionTest(unittest.TestCase):
 
     def test_fixed_income_and_cash_are_derived_and_an_explicit_value_wins(self):
         rows = [fake.cdb_row(classe=None), fake.cdb_row(classe="Prefixado", ticker="OTHER Venc. 02/01/2031 111% CDI"),
-                fake.row("Caixinha Teste", None, None, 200, category=CASH, classe=None)]
+                fake.row("Caixinha Teste", None, None, 200, category=RDB, classe=None)]
         self.assertEqual(sources(rows), [("Pós-fixado", DERIVED), ("Prefixado", SHEET), ("Pós-fixado", DERIVED)])
         self.assertEqual(found(rows), [])
 

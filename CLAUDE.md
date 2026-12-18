@@ -49,7 +49,8 @@ It returns typed rows: dates, `Decimal` numbers, text or `None`.
 positions, and `ledger/validation.py` holds the checks of #4, #7 and
 #31. Validation reports and never corrects: a row that can't be used is left out
 and listed as an error. `check-ledger` is the command that runs it.
-`Categoria` is the instrument and decides pricing. `Classe` is why the asset is
+`Categoria` is the instrument and decides pricing (`ledger/categories.py`; there is no
+cash category: Caixinha is `RF-RDB`, assumed D+0, and Nu Reserva Imediata is `RF-Fundo-DI`). `Classe` is why the asset is
 held, one per ticker (#47): blank cells inherit it, fixed income derives it, and the
 names and facets are in `config/asset_classes.json`. A missing or unknown class is a
 warning. Terminal output has counts and row numbers only; tickers and values go to
