@@ -68,6 +68,7 @@ uv run scripts/ledger_summary.py
 uv run scripts/check_ledger.py   # typed ledger and validation, private report in output/
 uv run scripts/check_notes.py
 uv run scripts/market_data.py   # CDI and Ibovespa, cached in ~/.cache/luiza-reports/
+uv run scripts/check_prices.py  # B3 COTAHIST prices (cached there too) against the ledger
 uv run python -m unittest discover tests
 LUIZA_LIVE_TEST=1 uv run python -m unittest tests.test_live_sheet  # opt-in, real sheet
 LUIZA_LIVE_TEST=1 uv run python -m unittest tests.test_live_drive  # opt-in, real notes folder

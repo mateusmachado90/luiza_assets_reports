@@ -109,6 +109,7 @@ uv run scripts/check_ledger.py                              # validate the ledge
 uv run scripts/check_notes.py                                  # check the sheet against the notes
 uv run scripts/check_notes.py --notes-only                     # only test that the notes can be read
 uv run scripts/market_data.py                                  # refresh the CDI and Ibovespa caches
+uv run scripts/check_prices.py                                 # check B3 prices for the held assets
 uv run python -m unittest discover tests                       # offline tests
 LUIZA_LIVE_TEST=1 uv run python -m unittest tests.test_live_sheet  # check the real sheet
 LUIZA_LIVE_TEST=1 uv run python -m unittest tests.test_live_drive  # read the real notes folder
@@ -139,6 +140,29 @@ row that can't be used is left out and listed as an error.
   still open after the maturity date in the ticker text.
 - The terminal shows counts, row numbers and column names. Tickers and values go to
   `output/ledger-validation.md`. Exit status: 0 clean, 1 warnings, 2 errors.
+
+### Stock and fund prices
+
+`market_cotahist.py` reads B3's official COTAHIST files (issue #9): one ZIP per year,
+about 100 MB, with the closing price of every ticker and day. `check_prices.py` loads
+them and checks them against the ledger.
+
+- Only the standard lot market (`010`) is kept. The parser checks the header and the
+  trailer's record count, so a truncated download fails instead of losing days.
+- Each year is cached with **all** its tickers in `~/.cache/luiza-reports/` (about
+  1.5 MB per year), so a new ticker in the ledger needs no download. The first run
+  downloads every year since the first trade (a few minutes). Later runs take seconds:
+  finished years are never fetched again, and the current year is fetched at most once
+  a day. If B3 is down, the cache is used with a warning.
+- Tickers that were renamed (`renames` in `config/corporate_actions.json`) have their
+  old history joined to the new ticker, because the ledger uses the current one for
+  older trades.
+- **Prices are not adjusted for splits or bonus shares**, while some ledger quantities
+  are. Valuing past dates correctly needs the corporate actions of issue #11.
+- The terminal shows counts by category. Tickers go to `output/prices-check.md`. The
+  report lists held tickers with no price or with no price in the last 10 days (which
+  includes the tickers of issue #2), and trades on a day with no close.
+  Exit status: 0 nothing to report, 1 findings, 2 the check failed.
 
 ### Benchmark data
 
