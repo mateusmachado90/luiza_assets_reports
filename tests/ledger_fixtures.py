@@ -3,8 +3,8 @@
 from datetime import date
 from decimal import Decimal
 
-from ledger_source import COLUMNS
-from note_types import BUY, CDB, EQUITY, Note, Trade
+from luiza_reports.notes.types import BUY, CDB, EQUITY, Note, Trade
+from luiza_reports.sources.sheet import COLUMNS
 
 DAY = date(2029, 1, 2)
 

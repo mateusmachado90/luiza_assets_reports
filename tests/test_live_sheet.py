@@ -9,16 +9,12 @@ safe to paste in issues.
 
 import os
 import re
-import sys
 import unittest
 from collections import Counter
 from datetime import date
 from decimal import Decimal
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).parents[1] / "scripts"))
-
-from ledger_source import COLUMNS, fetch_cells, parse_cells
+from luiza_reports.sources.sheet import COLUMNS, fetch_cells, parse_cells
 
 BRAZILIAN_NUMBER = re.compile(r"-?(\d+|\d{1,3}(\.\d{3})+)(,\d+)?")
 

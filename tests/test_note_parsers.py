@@ -1,19 +1,16 @@
 """Offline tests of the note parsers, with synthetic notes only."""
 
-import sys
 import tempfile
 import unittest
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
-sys.path[:0] = [str(Path(__file__).parent), str(Path(__file__).parents[1] / "scripts")]
-
 import notes_fixtures as fake
-from note_files import NoteFile, NotesError, read_folder
-from note_parsers import extract_pages, parse_pages, scan_files
-from note_text import ParseError, number
-from note_types import BUY, SELL, WITHHOLDING
+from luiza_reports.notes.files import NoteFile, NotesError, read_folder
+from luiza_reports.notes.parsers import extract_pages, parse_pages, scan_files
+from luiza_reports.notes.text import ParseError, number
+from luiza_reports.notes.types import BUY, SELL, WITHHOLDING
 
 
 def trades(*pages):

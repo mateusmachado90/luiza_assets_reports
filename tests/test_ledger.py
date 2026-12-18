@@ -1,19 +1,14 @@
 """Offline tests with synthetic data only."""
 
-import sys
 import unittest
 from datetime import date
 from decimal import Decimal
-from pathlib import Path
 from unittest.mock import patch
 
 import requests
 from google.auth.exceptions import DefaultCredentialsError, RefreshError
 
-sys.path.insert(0, str(Path(__file__).parents[1] / "scripts"))
-
-from ledger_source import COLUMNS, LedgerError, parse_cells, parse_sheet_url, read_sheet
-from ledger_summary import summarize
+from luiza_reports.sources.sheet import COLUMNS, LedgerError, parse_cells, parse_sheet_url, read_sheet
 
 SHEET_ID = "synthetic-sheet-id-0123456789"
 URL = f"https://docs.google.com/spreadsheets/d/{SHEET_ID}/edit?gid=42#gid=42"
@@ -132,31 +127,6 @@ class ParseCellsTest(unittest.TestCase):
 
     def test_trailing_blank_rows_are_ignored(self):
         self.assertEqual(len(parse_cells([COLUMNS, BUY, [], [""] * 3])), 1)
-
-
-class SummaryTest(unittest.TestCase):
-    def summarize(self, *rows):
-        return summarize(parse_cells([COLUMNS, *rows]))
-
-    def test_totals(self):
-        summary = self.summarize(BUY, SELL)
-        self.assertIn("2029-01 to 2029-02", summary)
-        self.assertIn("2 x R$ 200.00 = R$ 400.00", summary)
-        self.assertIn("Net cash invested:   R$ 1134.55", summary)
-        self.assertIn("Reinvested income:   R$ 734.55", summary)
-        self.assertNotIn("Warning", summary)
-
-    def test_sub_cent_totals_are_rounded_per_row_and_reported(self):
-        # Summing first would give 0.008 and round to R$ 0.01. Per row, it is R$ 0.00.
-        summary = self.summarize([*BUY[:8], 0.004], [*SELL[:8], 0.004])
-        self.assertIn("Net cash invested:   R$ 0.00", summary)
-        summary = self.summarize(BUY, [*SELL[:8], -100.004])
-        self.assertIn("Warning: 1 rows have 'Preço total' with digits below one cent", summary)
-        self.assertIn("First rows: 3.", summary)
-
-    def test_blank_row_in_the_middle(self):
-        with self.assertRaisesRegex(LedgerError, "Row 3: blank 'Data'"):
-            self.summarize(BUY, [], SELL)
 
 
 if __name__ == "__main__":

@@ -1,15 +1,12 @@
 """Offline tests of matching and findings, with synthetic data only."""
 
-import sys
 import unittest
 from datetime import date
 from decimal import Decimal
-from pathlib import Path
-
-sys.path[:0] = [str(Path(__file__).parent), str(Path(__file__).parents[1] / "scripts")]
 
 from ledger_fixtures import cdb, cdb_row, note, row, trade
-from note_findings import (
+from luiza_reports.notes.config import Config, Split
+from luiza_reports.notes.findings import (
     AMBIGUOUS,
     BAD_SUBSCRIPTION,
     CONVENTION,
@@ -21,10 +18,9 @@ from note_findings import (
     SUBSCRIPTION,
     build_findings,
 )
-from note_ledger import read_ledger
-from note_config import Config, Split
-from note_matching import match_all
-from note_types import FUND, SELL, TREASURY, WITHHOLDING
+from luiza_reports.notes.ledger import read_ledger
+from luiza_reports.notes.matching import match_all
+from luiza_reports.notes.types import FUND, SELL, TREASURY, WITHHOLDING
 
 LATER = date(2029, 1, 5)
 BOND = {"kind": TREASURY, "symbol": "Tesouro Teste 2040", "price": Decimal("1000.33")}

@@ -1,7 +1,6 @@
 """Offline tests of the COTAHIST parser, cache, price book and check, with synthetic files."""
 
 import gzip
-import sys
 import tempfile
 import unittest
 import zipfile
@@ -12,14 +11,12 @@ from unittest.mock import patch
 
 import requests
 
-sys.path[:0] = [str(Path(__file__).parent), str(Path(__file__).parents[1] / "scripts")]
-
-import check_prices
 import ledger_fixtures as fake
-import market_cotahist as cotahist
-from ledger_validation import validate
-from market_cotahist import PriceBook, Quote, Year, download, load_year, parse_cotahist, stale
-from market_types import MarketDataError
+from luiza_reports.cli import check_prices as check_prices
+from luiza_reports.ledger.validation import validate
+from luiza_reports.market import cotahist
+from luiza_reports.market.cotahist import PriceBook, Quote, Year, download, load_year, parse_cotahist, stale
+from luiza_reports.market.types import MarketDataError
 
 TODAY = date(2029, 6, 1)
 
@@ -278,7 +275,7 @@ class CheckTest(unittest.TestCase):
                 patch.object(check_prices, "read_sheet", return_value=rows), \
                 patch.object(check_prices, "load_config"), \
                 patch.object(check_prices, "load_prices", return_value=prices), \
-                patch("note_report.PRIVATE_FOLDERS", (Path(folder).resolve(),)), \
+                patch("luiza_reports.notes.report.PRIVATE_FOLDERS", (Path(folder).resolve(),)), \
                 patch("builtins.print"):
             return check_prices.main(["--report", str(Path(folder, "report.md"))])
 

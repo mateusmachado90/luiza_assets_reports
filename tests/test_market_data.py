@@ -1,7 +1,6 @@
 """Offline tests of the CDI and Ibovespa sources and their cache, with synthetic answers."""
 
 import os
-import sys
 import tempfile
 import unittest
 from datetime import UTC, date, datetime
@@ -11,12 +10,10 @@ from unittest.mock import patch
 
 import requests
 
-sys.path[:0] = [str(Path(__file__).parent), str(Path(__file__).parents[1] / "scripts")]
-
-import market_data
-from market_bcb import fetch_cdi, parse_cdi
-from market_types import MarketDataError
-from market_yahoo import fetch_ibovespa, parse_ibovespa
+from luiza_reports.market import data as market_data
+from luiza_reports.market.bcb import fetch_cdi, parse_cdi
+from luiza_reports.market.types import MarketDataError
+from luiza_reports.market.yahoo import fetch_ibovespa, parse_ibovespa
 
 
 class FakeResponse:

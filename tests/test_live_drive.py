@@ -9,15 +9,11 @@ only counts, never names, IDs or values, so it is safe to paste in issues.
 
 import hashlib
 import os
-import sys
 import unittest
 from collections import Counter
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).parents[1] / "scripts"))
-
-from note_drive import read_drive
-from note_files import read_folder
+from luiza_reports.notes.files import read_folder
+from luiza_reports.sources.drive import read_drive
 
 
 def contents(files):
