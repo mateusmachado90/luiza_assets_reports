@@ -8,12 +8,12 @@ import json
 import re
 from functools import cache
 
-from luiza_reports.ledger.categories import DI_FUND, RDB
+from luiza_reports.ledger.categories import CDI_FUND, RDB
 from luiza_reports.paths import REPO
 
 CLASSES_PATH = REPO / "config" / "asset_classes.json"
 FACETS = {"currency", "hedges_inflation"}
-CATEGORY_CLASSES = {RDB: "Pós-fixado", DI_FUND: "Pós-fixado",
+CATEGORY_CLASSES = {RDB: "Pós-fixado", CDI_FUND: "Pós-fixado",
                      "RF-NTN-B": "Inflação", "RF-LTN": "Prefixado"}
 INFLATION = re.compile(r"\bIPCA\b", re.IGNORECASE)
 FLOATING = re.compile(r"\b(CDI|SELIC)\b", re.IGNORECASE)

@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
-from luiza_reports.ledger.categories import DI_FUND, RDB
+from luiza_reports.ledger.categories import CDI_FUND, RDB
 from luiza_reports.notes.types import BUY, CDB, EQUITY, FUND, SELL, TREASURY
 
 OPERATIONS = {
@@ -67,7 +67,7 @@ def kind_of(category):
         return CDB
     if category.startswith(("RF-NTN", "RF-LTN", "RF-LFT")):
         return TREASURY
-    if category == DI_FUND:
+    if category == CDI_FUND:
         return FUND
     return None
 

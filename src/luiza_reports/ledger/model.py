@@ -42,7 +42,7 @@ class Transaction:
     day_trade: bool
     ticker: str
     category: str
-    quantity: Decimal | None  # Signed, as in the sheet. None only in reserve rows (RDB, DI fund).
+    quantity: Decimal | None  # Signed, as in the sheet. None only in reserve rows (RDB, CDI fund).
     price: Decimal | None
     settlement: Decimal  # Blank fees and IRRF mean zero.
     exchange: Decimal

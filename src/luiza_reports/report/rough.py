@@ -88,7 +88,7 @@ def checkpoints(first, last):
 
 
 def cash_balances(transactions, cdi, days):
-    """Balance of the reserve (RDB and DI fund) at each day, accruing the CDI on business days."""
+    """Balance of the reserve (RDB and CDI fund) at each day, accruing the CDI on business days."""
     flows = {}
     for t in transactions:
         if t.category in RESERVE:
