@@ -8,13 +8,15 @@ its bar is an intraday value that still changes.
 
 from datetime import UTC, datetime, time, timedelta
 from decimal import Decimal
+from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
 import requests
 
 from market_types import MarketDataError
 
-URL = "https://query1.finance.yahoo.com/v8/finance/chart/%5EBVSP"
+URL = "https://query1.finance.yahoo.com/v8/finance/chart/"
+IBOVESPA = "^BVSP"
 HEADERS = {"User-Agent": "luiza-assets-reports"}
 MAX_GAP = timedelta(days=10)  # Longer than any holiday run. Coarse data has bigger gaps.
 FLOAT_DECIMALS = 4
@@ -22,6 +24,15 @@ FLOAT_DECIMALS = 4
 
 def fetch_ibovespa(start, end, today=None, session=None):
     """Return {date: close in points} for start..end, without the current day."""
+    return fetch_closes(IBOVESPA, start, end, today, session, check_gaps=True)
+
+
+def fetch_closes(symbol, start, end, today=None, session=None, check_gaps=False):
+    """Return {date: close} of a Yahoo symbol for start..end, without the current day.
+
+    Illiquid tickers legitimately go many days without a close, so only the index
+    is checked for gaps.
+    """
     session = session or requests
     today = today or datetime.now(ZoneInfo("America/Sao_Paulo")).date()
     params = {
@@ -30,19 +41,20 @@ def fetch_ibovespa(start, end, today=None, session=None):
         "period2": to_timestamp(end + timedelta(days=1)),
     }
     try:
-        response = session.get(URL, params=params, headers=HEADERS, timeout=30)
+        response = session.get(URL + quote(symbol), params=params, headers=HEADERS, timeout=30)
     except requests.RequestException as error:
         name = type(error).__name__
         raise MarketDataError(f"Could not reach Yahoo Finance ({name}).") from None
     if response.status_code != 200:
         code = response.status_code
-        raise MarketDataError(f"Yahoo Finance returned HTTP {code} for the Ibovespa.")
+        raise MarketDataError(f"Yahoo Finance returned HTTP {code} for {symbol}.")
     try:
         closes = parse_ibovespa(response.json())
     except ValueError:
         raise MarketDataError("Yahoo Finance sent an Ibovespa answer that is not JSON.") from None
     closes = {day: close for day, close in closes.items() if day < today}
-    check_daily(closes)
+    if check_gaps:
+        check_daily(closes)
     return closes
 
 
