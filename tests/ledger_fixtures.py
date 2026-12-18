@@ -13,9 +13,9 @@ def decimal(value):
     return None if value is None else Decimal(str(value))
 
 
-def row(ticker="TEST3", quantity=2, price=10, total=20, *, category="RV-Ações",
+def row(ticker="TEST3", quantity=2, price=10, total=20, *, category="RV-Ações", classe="Ações Brasil",
         operation="Compra", day=DAY, settlement=None, exchange=None, tax=None, description=None):
-    values = [day, operation, ticker, category, decimal(quantity), decimal(price),
+    values = [day, operation, ticker, classe, category, decimal(quantity), decimal(price),
               decimal(settlement), decimal(exchange), decimal(total), decimal(tax), description]
     return dict(zip(COLUMNS, values, strict=True))
 

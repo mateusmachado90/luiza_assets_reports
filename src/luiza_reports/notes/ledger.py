@@ -6,13 +6,14 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
+from luiza_reports.ledger.categories import DI_FUND, RDB
 from luiza_reports.notes.types import BUY, CDB, EQUITY, FUND, SELL, TREASURY
 
 OPERATIONS = {
     "Compra": (BUY, False), "Venda": (SELL, False),
     "Compra DayTrade": (BUY, True), "Venda DayTrade": (SELL, True),
 }  # fmt: skip
-CASH_BOX = "caixinha"  # Caixinha has no notes.
+CASH_BOX = "caixinha"  # Caixinha (RF-RDB) has no notes.
 # The owner writes this word in "Descrição" for units bought in a public offer
 # (subscrição, or sobras de subscrição). Brokers issue no trading note for them.
 SUBSCRIPTION = "SUBSCRICAO"
@@ -66,7 +67,7 @@ def kind_of(category):
         return CDB
     if category.startswith(("RF-NTN", "RF-LTN", "RF-LFT")):
         return TREASURY
-    if category == "CX-Fundo-CDI":
+    if category == DI_FUND:
         return FUND
     return None
 
@@ -78,7 +79,7 @@ def read_ledger(rows):
             continue
         ticker, category = (row["Ticker"] or "").strip(), row["Categoria"] or ""
         # A blank category doesn't make a Caixinha row checkable.
-        if category in ("", "CX-Fundo-CDI") and ticker.lower().startswith(CASH_BOX):
+        if category == RDB or (not category and ticker.lower().startswith(CASH_BOX)):
             ledger.uncovered.append(number)
             continue
         kind, operation = kind_of(category), OPERATIONS.get(row["Operação"])

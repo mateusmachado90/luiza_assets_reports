@@ -1,0 +1,13 @@
+{
+  "classes": {
+    "Ações Brasil": {"currency": "BRL", "hedges_inflation": false},
+    "Ações EUA": {"currency": "USD", "hedges_inflation": false},
+    "Ouro": {"currency": "USD", "hedges_inflation": true},
+    "Dólar": {"currency": "USD", "hedges_inflation": false},
+    "Cripto": {"currency": "USD", "hedges_inflation": false},
+    "Imóveis": {"currency": "BRL", "hedges_inflation": true},
+    "Inflação": {"currency": "BRL", "hedges_inflation": true},
+    "Pós-fixado": {"currency": "BRL", "hedges_inflation": false},
+    "Prefixado": {"currency": "BRL", "hedges_inflation": false}
+  }
+}

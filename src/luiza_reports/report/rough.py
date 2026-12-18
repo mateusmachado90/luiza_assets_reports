@@ -5,7 +5,7 @@ issues in the roadmap (#7, #9, #11, #12, #13, #14). Shortcuts taken here:
   - Stocks, funds and ETFs: Yahoo closes (unofficial, split-adjusted). Tickers without
     Yahoo data use the last price in the ledger.
   - CDB, Tesouro: valued at cost (issue #12 and #10 do the real estimates).
-  - Cash funds (Caixinha, Nu Reserva): balance accrued at 100% of the CDI.
+  - Reserve (Caixinha, Nu Reserva): balance accrued at 100% of the CDI.
   - Contribution: R$ 200 at the start of each month with activity.
   - Rows with errors are left out and oversold positions count as zero. Both are listed by
     check_ledger.py, and the counts are printed here.
@@ -21,7 +21,8 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 
-from luiza_reports.ledger.model import CASH, positions
+from luiza_reports.ledger.categories import RESERVE
+from luiza_reports.ledger.model import positions
 from luiza_reports.ledger.validation import validate
 from luiza_reports.market.data import load_cdi, load_ibovespa
 from luiza_reports.market.types import MarketDataError
@@ -33,11 +34,8 @@ from luiza_reports.sources.sheet import LedgerError, read_sheet
 
 CONTRIBUTION = Decimal(200)
 STALE_DAYS = 10  # A Yahoo series that ended earlier than this is a ticker that stopped trading.
-GROUPS = {  # Ledger category -> pie slice.
-    "RV-Ações": "Ações", "RV-FII": "FIIs", "RV-ETF": "ETFs", "RF-CDB": "Renda fixa",
-    "RF-NTN-B": "Renda fixa", "RF-LTN": "Renda fixa", "CX-Fundo-CDI": "Caixa",
-    "RV-BDR": "Outros", "RV-FI-Infra": "Outros",
-}  # fmt: skip
+RESERVE_GROUP = "Pós-fixado"  # The class both reserve categories derive.
+NO_CLASS = "Sem classe"  # Tickers whose Classe is still blank (a warning of check-ledger).
 MONTHS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto",
           "setembro", "outubro", "novembro", "dezembro"]  # fmt: skip
 
@@ -90,10 +88,10 @@ def checkpoints(first, last):
 
 
 def cash_balances(transactions, cdi, days):
-    """Balance of the cash funds at each day, accruing the CDI on business days."""
+    """Balance of the reserve (RDB and DI fund) at each day, accruing the CDI on business days."""
     flows = {}
     for t in transactions:
-        if t.category == CASH:
+        if t.category in RESERVE:
             flows[t.day] = flows.get(t.day, 0) + t.total
     balance, result, day = Decimal(0), {}, min(flows)
     while day <= max(days):
@@ -109,16 +107,16 @@ def value_at(transactions, prices, cash, day):
     cost = {}
     for t in transactions:  # Fixed income at cost.
         if t.day <= day and t.category.startswith("RF-"):
-            cost[t.category] = cost.get(t.category, 0) + t.total
-    for category, amount in cost.items():
-        slices[GROUPS[category]] = slices.get(GROUPS[category], 0) + max(amount, 0)
+            cost[t.classe or NO_CLASS] = cost.get(t.classe or NO_CLASS, 0) + t.total
+    for group, amount in cost.items():
+        slices[group] = slices.get(group, 0) + max(amount, 0)
     for ticker, position in positions(transactions, day).items():
         if position.category.startswith("RV-") and position.quantity > 0:  # Oversold: see the validation.
             price = prices.at(ticker, day)
             if price:
-                group = GROUPS[position.category]
+                group = position.classe or NO_CLASS
                 slices[group] = slices.get(group, 0) + position.quantity * price
-    slices["Caixa"] = slices.get("Caixa", 0) + max(cash.get(day, Decimal(0)), 0)
+    slices[RESERVE_GROUP] = slices.get(RESERVE_GROUP, 0) + max(cash.get(day, Decimal(0)), 0)
     return {name: value for name, value in slices.items() if value > 0}
 
 
@@ -168,7 +166,7 @@ def main(args=None):
     OUTPUT.mkdir(exist_ok=True)
     text = date_text(last)
     note = ("Protótipo com valores aproximados, não é recomendação de investimento.\n"
-            "Renda fixa a custo; ações e fundos a preços de mercado; caixa a 100% do CDI.\n"
+            "Renda fixa a custo; ações e fundos a preços de mercado; reserva a 100% do CDI.\n"
             f"Ibovespa sem dividendos. Dados do CDI e do Ibovespa até {last:%d/%m/%Y}.")
     current = value_at(transactions, prices, cash, last)
     ranked = sorted(current.items(), key=lambda item: -item[1])

@@ -33,6 +33,13 @@ then the issue you're working on. Each issue lists its context and dependencies.
 ## Git
 
 - Work on a branch and open a PR. The owner merges.
+- Avoid opening several PRs whenever possible. Prefer one branch and one PR per piece of
+  work, and add follow-up commits to it while it is open, instead of opening a new PR.
+  Group related changes (for example a new column and the validation that reads it) in
+  the same PR, and keep unrelated ones apart.
+- Never stack PRs: always branch from an up-to-date `main` and target `main`. If a change
+  truly depends on an unmerged PR, add it to that PR, or wait for the merge. Merging a
+  stacked PR only updates its base branch, and leaves `main` without the change.
 - Git has no stored HTTPS credentials here, so push with:
 
   ```bash
@@ -49,7 +56,11 @@ It returns typed rows: dates, `Decimal` numbers, text or `None`.
 positions, and `ledger/validation.py` holds the checks of #4, #7 and
 #31. Validation reports and never corrects: a row that can't be used is left out
 and listed as an error. `check-ledger` is the command that runs it.
-Terminal output has counts and row numbers only; tickers and values go to
+`Categoria` is the instrument and decides pricing (`ledger/categories.py`; there is no
+cash category: Caixinha is `RF-RDB`, assumed D+0, and Nu Reserva Imediata is `RF-Fundo-DI`). `Classe` is why the asset is
+held, one per ticker (#47): blank cells inherit it, fixed income derives it, and the
+names and facets are in `config/asset_classes.json`. A missing or unknown class is a
+warning. Terminal output has counts and row numbers only; tickers and values go to
 `output/ledger-validation.md`.
 
 `market/data.py` fetches the CDI (Banco Central) and the Ibovespa (Yahoo,
