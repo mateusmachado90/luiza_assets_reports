@@ -122,7 +122,9 @@ counts.
 ### Benchmark data
 
 `market_data.py` fetches the series the portfolio is compared with (issue #10),
-and keeps them in `output/cache/`. It needs no credentials and no private data.
+and keeps them in `~/.cache/luiza-reports/` (`$XDG_CACHE_HOME/luiza-reports/` when
+set), outside the repo. It needs no credentials and no private data, and the cache can
+be deleted at any time.
 
 - **CDI**: daily rate (SGS series 12) from Banco Central, in percent, as published.
 - **Ibovespa**: daily closes in points from Yahoo Finance (unofficial). The
