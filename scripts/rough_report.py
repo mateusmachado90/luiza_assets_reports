@@ -7,7 +7,8 @@ issues in the roadmap (#7, #9, #11, #12, #13, #14). Shortcuts taken here:
   - CDB, Tesouro: valued at cost (issue #12 and #10 do the real estimates).
   - Cash funds (Caixinha, Nu Reserva): balance accrued at 100% of the CDI.
   - Contribution: R$ 200 at the start of each month with activity.
-  - Negative holdings (ledger inconsistencies, issue #4) count as zero, silently.
+  - Rows with errors are left out and oversold positions count as zero. Both are listed by
+    validate_ledger.py, and the counts are printed here.
 Everything is written to the ignored output/ folder. The terminal shows counts only.
 
 Usage:
@@ -18,11 +19,13 @@ import os
 import sys
 from bisect import bisect_right
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 
+from ledger_model import CASH, positions
 from ledger_source import LedgerError, read_sheet
+from ledger_validation import check_ledger
 from market_data import load_cdi, load_ibovespa
 from market_types import MarketDataError
 from market_yahoo import fetch_closes
@@ -43,14 +46,14 @@ MONTHS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "
 class Prices:
     """Close on or before a date, from Yahoo, else the last ledger price."""
 
-    def __init__(self, rows, end):
+    def __init__(self, transactions, end):
         self.ledger = {}
-        for row in rows:
-            if row["Categoria"].startswith("RV-") and row["Preço por cota"]:
-                self.ledger.setdefault(row["Ticker"], []).append((row["Data"], row["Preço por cota"]))
+        for t in transactions:
+            if t.category.startswith("RV-") and t.price:
+                self.ledger.setdefault(t.ticker, []).append((t.day, t.price))
         self.yahoo = {}
         tickers = sorted(self.ledger)
-        start = min(row["Data"] for row in rows)
+        start = transactions[0].day
         with ThreadPoolExecutor(8) as pool:
             for ticker, closes in zip(tickers, pool.map(lambda t: fetch(t, start, end), tickers)):
                 if closes:
@@ -87,22 +90,12 @@ def checkpoints(first, last):
     return [*days, last]
 
 
-def holdings(rows, day):
-    """{ticker: (category, quantity)} at the end of a day, negatives as zero."""
-    held = {}
-    for row in rows:
-        if row["Data"] <= day:
-            category, quantity = held.get(row["Ticker"], (row["Categoria"], Decimal(0)))
-            held[row["Ticker"]] = (category, quantity + (row["Qtde"] or 0))
-    return {t: (c, q) for t, (c, q) in held.items() if q > 0}
-
-
-def cash_balances(rows, cdi, days):
+def cash_balances(transactions, cdi, days):
     """Balance of the cash funds at each day, accruing the CDI on business days."""
     flows = {}
-    for row in rows:
-        if row["Categoria"] == "CX-Fundo-CDI":
-            flows[row["Data"]] = flows.get(row["Data"], 0) + (row["Preço total"] or 0)
+    for t in transactions:
+        if t.category == CASH:
+            flows[t.day] = flows.get(t.day, 0) + t.total
     balance, result, day = Decimal(0), {}, min(flows)
     while day <= max(days):
         balance = balance * (1 + cdi.values.get(day, Decimal(0)) / 100) + flows.get(day, 0)
@@ -111,20 +104,21 @@ def cash_balances(rows, cdi, days):
     return result
 
 
-def value_at(rows, prices, cash, day):
+def value_at(transactions, prices, cash, day):
     """Value per pie slice at a day."""
     slices = {}
     cost = {}
-    for row in rows:  # Fixed income at cost.
-        if row["Data"] <= day and row["Categoria"].startswith("RF-"):
-            cost[row["Categoria"]] = cost.get(row["Categoria"], 0) + (row["Preço total"] or 0)
+    for t in transactions:  # Fixed income at cost.
+        if t.day <= day and t.category.startswith("RF-"):
+            cost[t.category] = cost.get(t.category, 0) + t.total
     for category, amount in cost.items():
         slices[GROUPS[category]] = slices.get(GROUPS[category], 0) + max(amount, 0)
-    for ticker, (category, quantity) in holdings(rows, day).items():
-        if category.startswith("RV-"):
+    for ticker, position in positions(transactions, day).items():
+        if position.category.startswith("RV-") and position.quantity > 0:  # Oversold: see the validation.
             price = prices.at(ticker, day)
             if price:
-                slices[GROUPS[category]] = slices.get(GROUPS[category], 0) + quantity * price
+                group = GROUPS[position.category]
+                slices[group] = slices.get(group, 0) + position.quantity * price
     slices["Caixa"] = slices.get("Caixa", 0) + max(cash.get(day, Decimal(0)), 0)
     return {name: value for name, value in slices.items() if value > 0}
 
@@ -140,17 +134,18 @@ def main(args):
         url = os.environ.get("LUIZA_SHEET_URL")
         if not url:
             raise LedgerError("Set LUIZA_SHEET_URL to the URL of the ledger tab. See README.md.")
-        rows = read_sheet(url)
-        first = min(row["Data"] for row in rows)
+        ledger = check_ledger(read_sheet(url), datetime.now().date())
+        transactions = ledger.transactions
+        first = transactions[0].day
         cdi, ibovespa = load_cdi(first), load_ibovespa(first)
         last = min(cdi.last_date, ibovespa.last_date)
         days = checkpoints(first, last)
-        prices = Prices(rows, last)
+        prices = Prices(transactions, last)
     except (LedgerError, MarketDataError) as error:
         sys.exit(f"Error: {error}")
 
-    cash = cash_balances(rows, cdi, days)
-    values = {day: sum(value_at(rows, prices, cash, day).values()) for day in days}
+    cash = cash_balances(transactions, cdi, days)
+    values = {day: sum(value_at(transactions, prices, cash, day).values()) for day in days}
     # Time-weighted return: each month's gain over the previous value, after removing the
     # month's contribution, which is assumed to be invested at the start of the month.
     growth = [Decimal(1)]
@@ -175,7 +170,7 @@ def main(args):
     note = ("Protótipo com valores aproximados, não é recomendação de investimento.\n"
             "Renda fixa a custo; ações e fundos a preços de mercado; caixa a 100% do CDI.\n"
             f"Ibovespa sem dividendos. Dados do CDI e do Ibovespa até {last:%d/%m/%Y}.")
-    current = value_at(rows, prices, cash, last)
+    current = value_at(transactions, prices, cash, last)
     ranked = sorted(current.items(), key=lambda item: -item[1])
     allocation_pie(OUTPUT / "pie-allocation.png", ranked, sum(current.values()), text, note)
     returns_line(
@@ -184,7 +179,8 @@ def main(args):
          ("Ibovespa", [ibov(d) for d in days])],
         text, note,
     )
-    print(f"{len(rows)} rows, {len(days)} dates, {last} last data date")
+    print(f"{len(transactions)} transactions, {len(days)} dates, {last} last data date")
+    print(f"Validation: {len(ledger.errors)} errors, {len(ledger.warnings)} warnings (see validate_ledger.py)")
     print(f"{prices.missing} tickers without Yahoo data, valued at their last ledger price")
     print("Wrote output/pie-allocation.png and output/returns-vs-benchmarks.png")
 

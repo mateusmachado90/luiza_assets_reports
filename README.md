@@ -105,6 +105,7 @@ source it read.
 
 ```bash
 uv run scripts/ledger_summary.py                               # read the sheet
+uv run scripts/validate_ledger.py                              # validate the ledger
 uv run scripts/check_notes.py                                  # check the sheet against the notes
 uv run scripts/check_notes.py --notes-only                     # only test that the notes can be read
 uv run scripts/market_data.py                                  # refresh the CDI and Ibovespa caches
@@ -118,6 +119,26 @@ displays. It prints only row numbers, column names and counts. The live Drive
 check downloads every file in the notes folder and, if `LUIZA_NOTES_DIR` is
 also set, checks that the local copy has the same contents. It prints only
 counts.
+
+### Validating the ledger
+
+`ledger_model.py` turns the sheet's rows into typed transactions (`Decimal` money,
+sales negative, blank fees and IRRF as zero) and net positions per ticker. It takes
+plain rows, so it doesn't depend on where they come from. `validate_ledger.py` runs
+the checks of issues #4, #7 and #31. It only reports: **nothing is corrected**, and a
+row that can't be used is left out and listed as an error.
+
+- Errors (row left out): blank date, operation, ticker or total; unknown operation or
+  category; blank quantity (except in cash fund rows); a sale that isn't negative, or
+  a purchase that isn't positive.
+- Warnings: blank category taken from the ticker's other rows; a ticker with two
+  categories; rows out of date order (sorted by date, keeping the sheet's order within
+  a day); dates on weekends (B3 holidays are not known); identical rows; totals that
+  differ from quantity × price and fees by more than one cent, or that leave out the
+  IRRF; totals with digits below one cent; positions that went below zero; positions
+  still open after the maturity date in the ticker text.
+- The terminal shows counts, row numbers and column names. Tickers and values go to
+  `output/ledger-validation.md`. Exit status: 0 clean, 1 warnings, 2 errors.
 
 ### Benchmark data
 
