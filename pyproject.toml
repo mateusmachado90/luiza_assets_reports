@@ -13,6 +13,7 @@ dependencies = [
 
 [project.scripts]
 check-ledger = "luiza_reports.cli.check_ledger:main"
+check-fixed-income = "luiza_reports.cli.check_fixed_income:main"
 check-notes = "luiza_reports.cli.check_notes:main"
 check-prices = "luiza_reports.cli.check_prices:main"
 refresh-market-data = "luiza_reports.market.data:main"

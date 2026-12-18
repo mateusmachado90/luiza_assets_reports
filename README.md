@@ -107,6 +107,7 @@ source it read.
 
 ```bash
 uv run check-ledger                       # validate the ledger
+uv run check-fixed-income                 # estimate CDB, Caixinha and Nu Reserva, and test the method
 uv run check-notes                        # check the sheet against the notes
 uv run check-notes --notes-only           # only test that the notes can be read
 uv run refresh-market-data                # refresh the CDI and Ibovespa caches
@@ -226,6 +227,37 @@ them and checks them against the ledger.
   report lists held tickers with no price or with no price in the last 10 days (which
   includes the tickers of issue #2), and trades on a day with no close.
   Exit status: 0 nothing to report, 1 findings, 2 the check failed.
+
+### Fixed income estimates
+
+There is no statement for CDBs, Caixinha or Nu Reserva, so `valuation/fixed_income.py`
+estimates their values from the terms, **before tax**, and reports must label them that way
+(issue #12). Nothing needs typing: the terms are read from the ticker text.
+
+- Formats: `125% CDI`, `CDI + 2,05% a.a.`, `IPCA + 8,5%` (also `IPCA+8,5%`), and a fixed
+  `14,3%`, `15,88% a.a.` or `12,25% prefixado`. `Venc. dd/mm/aaaa` gives the maturity, and
+  a ticker without it has daily liquidity. Anything else is listed as `unknown-terms`
+  with its row, and not valued. It is never guessed.
+- Business days are the days the CDI was published, so no holiday calendar is needed.
+  Accrual starts the business day after the date of the money. A fixed rate and the
+  spread over the CDI or the IPCA count 252 business days a year.
+- **CDB** (`RF-CDB`): each purchase grows from the amount paid until maturity, and sales take
+  the oldest units first. After maturity the value stays at the maturity value, with a
+  `past-maturity` warning until the ledger has the redemption.
+- **Caixinha** (`RF-RDB`): every deposit and withdrawal grows at the CDI percent in its name.
+- **Nu Reserva** (`RF-Fundo-DI`): the quotas held times the last quota price in the ledger,
+  grown by the CDI since then. Come-cotas isn't in the ledger (issue #24), so the quotas can
+  be overstated.
+- The IPCA of a month comes out after it ends. A month without it uses the last published
+  one, and the position is counted as estimated with an IPCA still to be published.
+
+`check-fixed-income` values the positions as of the last CDI date and checks the method
+against the ledger itself: every CDB sale has the price the bank paid per unit, and every
+Nu Reserva trade has the quota price. The terminal shows counts and percentages, and the
+values go to `output/fixed-income-check.md`. On the owner's ledger, the estimate of a CDB sale
+had a median error of 0.01%, with 90% of them under 0.53% and the worst at 2.9% (all fixed-rate
+and CDI CDBs: no IPCA CDB has been sold yet, so that method is not backtested). The Nu Reserva
+quota price had a median error of 0.05%. Exit status: 0 nothing to report, 1 warnings, 2 failed.
 
 ### Corporate events and quantities
 
