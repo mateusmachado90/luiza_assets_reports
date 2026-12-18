@@ -19,7 +19,7 @@ from google.auth.transport.requests import AuthorizedSession
 from luiza_reports.settings import apply_env_file
 
 COLUMNS = [
-    "Data", "Operação", "Ticker", "Categoria", "Qtde", "Preço por cota",
+    "Data", "Operação", "Ticker", "Classe", "Categoria", "Qtde", "Preço por cota",
     "Taxa liquidação", "Taxa emolumentos", "Preço total", "IRRF", "Descrição",
 ]  # fmt: skip
 DATE_COLUMNS = {"Data"}

@@ -11,6 +11,8 @@ from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
 
+from luiza_reports.ledger.classes import derived_class
+
 ZERO = Decimal(0)
 OPERATIONS = {  # Operation -> (side, day trade). Sales have negative quantity and total.
     "Compra": (1, False), "Venda": (-1, False),
@@ -22,6 +24,7 @@ CATEGORIES = {
     "RF-CDB", "RF-NTN-B", "RF-LTN", CASH,
 }  # fmt: skip
 ERROR, WARNING = "error", "warning"
+SHEET, INHERITED, DERIVED = "sheet", "inherited", "derived"  # Where a class came from.
 REQUIRED = ["Data", "Operação", "Ticker", "Preço total"]
 
 
@@ -51,6 +54,8 @@ class Transaction:
     tax: Decimal
     description: str | None
     category_inherited: bool = False
+    classe: str | None = None  # As in the sheet, even if the taxonomy doesn't know it.
+    class_source: str | None = None  # SHEET, INHERITED or DERIVED. None when there is no class.
 
     @property
     def gross(self):
@@ -62,6 +67,7 @@ class Position:
     category: str
     quantity: Decimal  # Net units. Cash funds may have none, so look at invested.
     invested: Decimal  # Net cash put in: purchases minus sales, as in the sheet's totals.
+    classe: str | None = None
 
 
 @dataclass
@@ -85,9 +91,13 @@ def build_ledger(rows):
     for row in rows:  # The categories each ticker is recorded with, to fill blanks.
         if row["Ticker"] and row["Categoria"]:
             categories.setdefault(row["Ticker"], set()).add(row["Categoria"])
+    explicit = {}  # The classes each ticker is recorded with, to fill blanks.
+    for row in rows:
+        if row["Ticker"] and row["Classe"]:
+            explicit.setdefault(row["Ticker"], set()).add(row["Classe"])
     transactions = []
     for number, row in enumerate(rows, start=2):  # Row 1 is the header.
-        found = parse_row(number, row, categories)
+        found = parse_row(number, row, categories, explicit)
         findings.extend(found[1])
         if found[0]:
             transactions.append(found[0])
@@ -104,7 +114,7 @@ def build_ledger(rows):
     return Ledger(transactions, findings)
 
 
-def parse_row(number, row, categories):
+def parse_row(number, row, categories, explicit=None):
     """Return (Transaction or None, findings) for one row."""
     day = row["Data"]
 
@@ -142,12 +152,23 @@ def parse_row(number, row, categories):
     if any(found.severity == ERROR for found in findings):
         return None, findings
 
+    classe, source = resolve_class(row, category, (explicit or {}).get(row["Ticker"], set()))
     transaction = Transaction(
         number, day, side, day_trade, row["Ticker"], category, quantity, row["Preço por cota"],
         row["Taxa liquidação"] or ZERO, row["Taxa emolumentos"] or ZERO, total, row["IRRF"] or ZERO,
-        row["Descrição"], inherited,
+        row["Descrição"], inherited, classe, source,
     )
     return transaction, findings
+
+
+def resolve_class(row, category, recorded):
+    """(class, source) of a row: its own, else the ticker's single recorded one, else derived."""
+    if row["Classe"]:
+        return row["Classe"], SHEET
+    if len(recorded) == 1:
+        return next(iter(recorded)), INHERITED
+    derived = None if recorded else derived_class(category, row["Ticker"])  # Several recorded: ambiguous.
+    return (derived, DERIVED) if derived else (None, None)
 
 
 def positions(transactions, as_of=None):
@@ -157,6 +178,7 @@ def positions(transactions, as_of=None):
         if as_of is None or t.day <= as_of:
             before = result.get(t.ticker, Position(t.category, ZERO, ZERO))
             result[t.ticker] = Position(
-                before.category, before.quantity + (t.quantity or ZERO), before.invested + t.total
+                before.category, before.quantity + (t.quantity or ZERO), before.invested + t.total,
+                before.classe or t.classe,
             )
     return result
