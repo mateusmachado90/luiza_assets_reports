@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 import ledger_fixtures as fake
 from luiza_reports.cli import check_ledger as check_ledger
-from luiza_reports.ledger.categories import CATEGORIES, CDI_FUND, RDB
+from luiza_reports.ledger.categories import CATEGORIES, DI_FUND, RDB
 from luiza_reports.ledger.model import ERROR, WARNING, build_ledger, positions
 from luiza_reports.ledger.validation import CODES, details, summary, validate
 
@@ -39,7 +39,7 @@ class ModelTest(unittest.TestCase):
         self.assertEqual(codes(rows), [])
 
     def test_both_reserve_categories_need_only_totals(self):
-        for category in (RDB, CDI_FUND):
+        for category in (RDB, DI_FUND):
             with self.subTest(category):
                 self.assertEqual(codes([fake.row("RESERVA", None, None, 200, category=category)]), [])
 

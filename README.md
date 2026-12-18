@@ -163,7 +163,7 @@ the checks of issues #4, #7 and #31. It only reports: **nothing is corrected**, 
 row that can't be used is left out and listed as an error.
 
 - Errors (row left out): blank date, operation, ticker or total; unknown operation or
-  category; blank quantity (except in `RF-RDB` and `RF-Fundo-CDI` rows); a sale that isn't negative, or
+  category; blank quantity (except in `RF-RDB` and `RF-Fundo-DI` rows); a sale that isn't negative, or
   a purchase that isn't positive.
 - Warnings: blank category taken from the ticker's other rows; a ticker with two
   categories; rows out of date order (sorted by date, keeping the sheet's order within
@@ -177,12 +177,12 @@ row that can't be used is left out and listed as an error.
 ### Categories
 
 `Categoria` is the instrument. `RV-*` is equity (`Ações`, `FII`, `ETF`, `BDR`, `FI-Infra`)
-and `RF-*` is fixed income: `CDB`, `NTN-B`, `LTN`, `RDB` and `Fundo-CDI`. There is no cash
+and `RF-*` is fixed income: `CDB`, `NTN-B`, `LTN`, `RDB` and `Fundo-DI`. There is no cash
 category: the reserve is fixed income that happens to have liquidity.
 
 - `RF-RDB` is Caixinha. The tool assumes every RDB has D+0 liquidity, because it is the only
   RDB held.
-- `RF-Fundo-CDI` is Nu Reserva Imediata, a CDI-referenced fund, closed and kept for the history.
+- `RF-Fundo-DI` is Nu Reserva Imediata, a DI-referenced fund, closed and kept for the history.
 - Both need only the total: quantity and price are optional.
 - `CX-Fundo-CDI` was retired. Rows that still use it are errors, and are left out.
 
@@ -194,7 +194,7 @@ US stocks or crypto (issue #47).
 
 - Fill `Classe` once per ticker. A blank cell takes the ticker's other explicit value, and
   the class is **one per ticker**, so the allocation sums to 100%.
-- Fixed income derives it when blank: `RF-RDB` (Caixinha) and `RF-Fundo-CDI` (Nu Reserva Imediata) are Pós-fixado,
+- Fixed income derives it when blank: `RF-RDB` (Caixinha) and `RF-Fundo-DI` (Nu Reserva Imediata) are Pós-fixado,
   NTN-B is Inflação, LTN is Prefixado, and a CDB follows its ticker text (`IPCA` is
   Inflação, `CDI` is Pós-fixado, a bare rate is Prefixado). An explicit value wins.
 - The names must be in `config/asset_classes.json`, with two facets per class: its

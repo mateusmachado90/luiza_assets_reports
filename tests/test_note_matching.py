@@ -5,7 +5,7 @@ from datetime import date
 from decimal import Decimal
 
 from ledger_fixtures import cdb, cdb_row, note, row, trade
-from luiza_reports.ledger.categories import CDI_FUND, RDB
+from luiza_reports.ledger.categories import DI_FUND, RDB
 from luiza_reports.notes.config import Config, Split
 from luiza_reports.notes.findings import (
     AMBIGUOUS,
@@ -27,7 +27,7 @@ LATER = date(2029, 1, 5)
 BOND = {"kind": TREASURY, "symbol": "Tesouro Teste 2040", "price": Decimal("1000.33")}
 BOND_ROW = {"ticker": "Tesouro Teste 2040", "category": "RF-NTN-B"}
 FUND_TRADE = {"kind": FUND, "symbol": "FUNDO TESTE REF DI"}
-FUND_ROW = {"ticker": "Fundo Teste Ref DI", "category": CDI_FUND, "price": 2}
+FUND_ROW = {"ticker": "Fundo Teste Ref DI", "category": DI_FUND, "price": 2}
 
 
 def check(trades, rows, splits=()):

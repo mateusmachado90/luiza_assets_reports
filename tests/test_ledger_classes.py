@@ -7,7 +7,7 @@ from datetime import date
 from pathlib import Path
 
 import ledger_fixtures as fake
-from luiza_reports.ledger.categories import CDI_FUND, RDB
+from luiza_reports.ledger.categories import DI_FUND, RDB
 from luiza_reports.ledger.classes import ClassesError, derived_class, known_classes, load_classes
 from luiza_reports.ledger.model import DERIVED, INHERITED, SHEET, build_ledger, positions
 from luiza_reports.ledger.validation import validate
@@ -32,7 +32,7 @@ class TaxonomyTest(unittest.TestCase):
 
     def test_every_derived_class_is_in_the_taxonomy(self):
         derived = {derived_class(c, t) for c, t in (
-            (RDB, "Caixinha Teste"), (CDI_FUND, "Fundo Teste"), ("RF-NTN-B", "X"), ("RF-LTN", "X"),
+            (RDB, "Caixinha Teste"), (DI_FUND, "Fundo Teste"), ("RF-NTN-B", "X"), ("RF-LTN", "X"),
             ("RF-CDB", "Banco 125% CDI"), ("RF-CDB", "Banco IPCA + 8,5%"), ("RF-CDB", "Banco 14,3%"))}
         self.assertLessEqual(derived, set(known_classes()))
 
@@ -74,7 +74,7 @@ class DerivationTest(unittest.TestCase):
         self.assertEqual(derived_class("RF-NTN-B", "Tesouro Teste 2040"), "Inflação")
         self.assertEqual(derived_class("RF-LTN", "Tesouro Teste 2030"), "Prefixado")
         self.assertEqual(derived_class(RDB, "Caixinha Teste"), "Pós-fixado")
-        self.assertEqual(derived_class(CDI_FUND, "Fundo Teste"), "Pós-fixado")
+        self.assertEqual(derived_class(DI_FUND, "Fundo Teste"), "Pós-fixado")
         self.assertIsNone(derived_class("RV-ETF", "TEST11"))
 
 
