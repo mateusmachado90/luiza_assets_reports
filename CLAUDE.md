@@ -48,6 +48,31 @@ It returns typed rows: dates, `Decimal` numbers, text or `None`.
 `scripts/ledger_summary.py` is a temporary proof of concept that prints totals
 from it.
 
+`scripts/ledger_model.py` turns those rows into typed transactions and net
+positions, and `scripts/ledger_validation.py` holds the checks of #4, #7 and
+#31. Validation reports and never corrects: a row that can't be used is left out
+and listed as an error. `scripts/check_ledger.py` is the command that runs it.
+Terminal output has counts and row numbers only; tickers and values go to
+`output/ledger-validation.md`.
+
+`scripts/market_data.py` fetches the CDI (Banco Central) and the Ibovespa (Yahoo,
+unofficial, refused if not daily). `scripts/market_cotahist.py` reads B3's
+COTAHIST yearly files, with header and trailer checks, and `PriceBook` gives the
+close on or before a date, joining renamed tickers. COTAHIST prices are not
+split-adjusted (#11). `scripts/check_prices.py` checks them against the held
+assets. Market data is public and can be fetched again, so its cache is in
+`~/.cache/luiza-reports/` (`$XDG_CACHE_HOME`), not in `output/`.
+
+`scripts/rough_report.py` and `scripts/report_charts.py` are a throwaway
+prototype of the allocation pie and the return chart, with approximate values
+and the shortcuts listed in #42. Not for publishing. The real pipeline still
+needs corporate actions (#11), CDB and cash estimates (#12), valuation (#13),
+returns (#14) and rendering (#15).
+
+Scripts are flat modules until #6 sets up the package. Commands are named
+verb-first (`check_notes.py`, `check_ledger.py`), and their modules share a noun
+prefix (`note_*`, `ledger_*`, `market_*`).
+
 `scripts/check_notes.py` reads the PDF trading notes from the Google Drive
 folder in `LUIZA_NOTES_DRIVE_URL` (`scripts/note_drive.py`, same service
 account, `drive.readonly`), or from a local copy in `LUIZA_NOTES_DIR`, with
@@ -65,10 +90,11 @@ add new ones with `uv add`.
 
 ```bash
 uv run scripts/ledger_summary.py
-uv run scripts/check_ledger.py   # typed ledger and validation, private report in output/
-uv run scripts/check_notes.py
-uv run scripts/market_data.py   # CDI and Ibovespa, cached in ~/.cache/luiza-reports/
-uv run scripts/check_prices.py  # B3 COTAHIST prices (cached there too) against the ledger
+uv run scripts/check_ledger.py   # validate the ledger
+uv run scripts/check_notes.py    # check the ledger against the trading notes
+uv run scripts/market_data.py    # refresh the CDI and Ibovespa caches
+uv run scripts/check_prices.py   # B3 prices against the held assets (first run downloads ~100 MB a year)
+uv run scripts/rough_report.py   # prototype charts, written to output/
 uv run python -m unittest discover tests
 LUIZA_LIVE_TEST=1 uv run python -m unittest tests.test_live_sheet  # opt-in, real sheet
 LUIZA_LIVE_TEST=1 uv run python -m unittest tests.test_live_drive  # opt-in, real notes folder
