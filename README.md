@@ -107,6 +107,7 @@ source it read.
 uv run scripts/ledger_summary.py                               # read the sheet
 uv run scripts/check_notes.py                                  # check the sheet against the notes
 uv run scripts/check_notes.py --notes-only                     # only test that the notes can be read
+uv run scripts/market_data.py                                  # refresh the CDI and Ibovespa caches
 uv run python -m unittest discover tests                       # offline tests
 LUIZA_LIVE_TEST=1 uv run python -m unittest tests.test_live_sheet  # check the real sheet
 LUIZA_LIVE_TEST=1 uv run python -m unittest tests.test_live_drive  # read the real notes folder
@@ -117,6 +118,26 @@ displays. It prints only row numbers, column names and counts. The live Drive
 check downloads every file in the notes folder and, if `LUIZA_NOTES_DIR` is
 also set, checks that the local copy has the same contents. It prints only
 counts.
+
+### Benchmark data
+
+`market_data.py` fetches the series the portfolio is compared with (issue #10),
+and keeps them in `~/.cache/luiza-reports/` (`$XDG_CACHE_HOME/luiza-reports/` when
+set), outside the repo. It needs no credentials and no private data, and the cache can
+be deleted at any time.
+
+- **CDI**: daily rate (SGS series 12) from Banco Central, in percent, as published.
+- **Ibovespa**: daily closes in points from Yahoo Finance (unofficial). The
+  history is requested with explicit dates, and refused if it is not daily.
+- The current day is not used: the CDI is usually not published yet, and the
+  Ibovespa bar is still changing. The last data date is printed, and reports
+  must show it.
+- Each run fetches only the days after the last run, plus 7 days of overlap. If
+  a source is down, the cache is used with a warning when it covers the period,
+  and the command fails otherwise. `--start YYYY-MM-DD` sets the first day
+  (default 2021-01-01).
+
+IPCA and Tesouro prices, also part of #10, are not fetched yet.
 
 ### Checking the ledger against the notes
 
