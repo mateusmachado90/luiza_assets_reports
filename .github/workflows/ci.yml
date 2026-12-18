@@ -1,0 +1,22 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.14"
+      # No secrets and no network: the tests use synthetic data only, and the opt-in live tests stay skipped.
+      - run: uv sync --locked
+      - run: uv run ruff check
+      - run: uv run pytest

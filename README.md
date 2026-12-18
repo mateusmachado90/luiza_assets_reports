@@ -55,7 +55,9 @@ service account with read-only access:
 
 The ledger's Google Sheets URL is private and must never be stored in this
 repo, not even in an ignored file. Keep it with the key path in a file in your
-home folder:
+home folder. The tool reads `~/.config/luiza-reports/env` by itself, and an
+environment variable of the same name overrides it for one run.
+`config/env.example` lists the names:
 
 ```bash
 nano ~/.config/luiza-reports/env
@@ -104,16 +106,47 @@ source it read.
 ## Usage
 
 ```bash
-uv run scripts/ledger_summary.py                               # read the sheet
-uv run scripts/check_ledger.py                              # validate the ledger
-uv run scripts/check_notes.py                                  # check the sheet against the notes
-uv run scripts/check_notes.py --notes-only                     # only test that the notes can be read
-uv run scripts/market_data.py                                  # refresh the CDI and Ibovespa caches
-uv run scripts/check_prices.py                                 # check B3 prices for the held assets
-uv run python -m unittest discover tests                       # offline tests
-LUIZA_LIVE_TEST=1 uv run python -m unittest tests.test_live_sheet  # check the real sheet
-LUIZA_LIVE_TEST=1 uv run python -m unittest tests.test_live_drive  # read the real notes folder
+uv run check-ledger                       # validate the ledger
+uv run check-notes                        # check the sheet against the notes
+uv run check-notes --notes-only           # only test that the notes can be read
+uv run refresh-market-data                # refresh the CDI and Ibovespa caches
+uv run check-prices                       # check B3 prices for the held assets
+uv run rough-report                       # prototype charts, written to output/ (issue #42)
 ```
+
+Each command is a console script of the `luiza_reports` package, so `uv run` also
+installs the package and its locked dependencies on first use.
+
+### Development
+
+One command installs everything, lints and runs the offline tests. It needs no
+credentials, no network and no private data:
+
+```bash
+uv run ruff check && uv run pytest
+```
+
+The same two checks run in CI (`.github/workflows/ci.yml`) for every pull request.
+The two live checks are skipped unless asked for:
+
+```bash
+LUIZA_LIVE_TEST=1 uv run pytest tests/test_live_sheet.py   # check the real sheet
+LUIZA_LIVE_TEST=1 uv run pytest tests/test_live_drive.py   # read the real notes folder
+```
+
+The code is in `src/luiza_reports/`:
+
+| Package | Holds |
+|---|---|
+| `sources/` | Access to the Google Sheet (`sheet.py`) and the Drive folder (`drive.py`) |
+| `ledger/` | Typed transactions and positions (`model.py`), validation (`validation.py`) |
+| `market/` | CDI, Ibovespa and B3 prices, and their cache |
+| `notes/` | Reading the trading notes and comparing them with the ledger |
+| `valuation/`, `metrics/` | Not started: issues #11 to #14 |
+| `report/` | Charts, and later the templates and PNG rendering (`rough.py` is a prototype) |
+| `cli/` | The `check-*` commands |
+
+Tests are in `tests/`, with synthetic data only.
 
 The live sheet check compares every cell the tool reads with the text the sheet
 displays. It prints only row numbers, column names and counts. The live Drive
@@ -123,9 +156,9 @@ counts.
 
 ### Validating the ledger
 
-`ledger_model.py` turns the sheet's rows into typed transactions (`Decimal` money,
+`ledger/model.py` turns the sheet's rows into typed transactions (`Decimal` money,
 sales negative, blank fees and IRRF as zero) and net positions per ticker. It takes
-plain rows, so it doesn't depend on where they come from. `check_ledger.py` runs
+plain rows, so it doesn't depend on where they come from. `check-ledger` runs
 the checks of issues #4, #7 and #31. It only reports: **nothing is corrected**, and a
 row that can't be used is left out and listed as an error.
 
@@ -143,8 +176,8 @@ row that can't be used is left out and listed as an error.
 
 ### Stock and fund prices
 
-`market_cotahist.py` reads B3's official COTAHIST files (issue #9): one ZIP per year,
-about 100 MB, with the closing price of every ticker and day. `check_prices.py` loads
+`market/cotahist.py` reads B3's official COTAHIST files (issue #9): one ZIP per year,
+about 100 MB, with the closing price of every ticker and day. `check-prices` loads
 them and checks them against the ledger.
 
 - Only the standard lot market (`010`) is kept. The parser checks the header and the
@@ -154,11 +187,11 @@ them and checks them against the ledger.
   downloads every year since the first trade (a few minutes). Later runs take seconds:
   finished years are never fetched again, and the current year is fetched at most once
   a day. If B3 is down, the cache is used with a warning.
-- Tickers that were renamed (`renames` in `config/corporate_actions.json`) have their
+- Tickers that were renamed (`renames` in `config/corporate_events.json`) have their
   old history joined to the new ticker, because the ledger uses the current one for
   older trades.
 - **Prices are not adjusted for splits or bonus shares**, while some ledger quantities
-  are. Valuing past dates correctly needs the corporate actions of issue #11.
+  are. Valuing past dates correctly needs the corporate events of issue #11.
 - The terminal shows counts by category. Tickers go to `output/prices-check.md`. The
   report lists held tickers with no price or with no price in the last 10 days (which
   includes the tickers of issue #2), and trades on a day with no close.
@@ -166,7 +199,7 @@ them and checks them against the ledger.
 
 ### Benchmark data
 
-`market_data.py` fetches the series the portfolio is compared with (issue #10),
+`refresh-market-data` fetches the series the portfolio is compared with (issue #10),
 and keeps them in `~/.cache/luiza-reports/` (`$XDG_CACHE_HOME/luiza-reports/` when
 set), outside the repo. It needs no credentials and no private data, and the cache can
 be deleted at any time.
@@ -186,7 +219,7 @@ IPCA and Tesouro prices, also part of #10, are not fetched yet.
 
 ### Checking the ledger against the notes
 
-`check_notes.py` compares both directions: trades in the notes that are missing
+`check-notes` compares both directions: trades in the notes that are missing
 in the ledger, and ledger rows with no note. It only alerts, and never changes
 the sheet or the notes.
 
@@ -217,7 +250,7 @@ fees, and a total equal to quantity × price + fees + IRRF. If a note is found
 for it, it is checked against the note as usual.
 
 Ticker renames and splits are public market data, kept in this repo in
-`config/corporate_actions.json` (issue #36 may move them to a tab of the sheet):
+`config/corporate_events.json` (issue #36 may move them to a tab of the sheet):
 
 ```json
 {

@@ -2,21 +2,17 @@
 
 import hashlib
 import re
-import sys
 import unittest
-from pathlib import Path
 from unittest.mock import patch
 
 import requests
 from google.auth.exceptions import DefaultCredentialsError, RefreshError
 
-sys.path[:0] = [str(Path(__file__).parent), str(Path(__file__).parents[1] / "scripts")]
-
-import note_drive
 import notes_fixtures as fake
-from note_drive import API, FOLDER, parse_folder_url, read_drive
-from note_files import NoteFile, NotesError, prefetched
-from note_parsers import scan_files
+from luiza_reports.notes.files import NoteFile, NotesError, prefetched
+from luiza_reports.notes.parsers import scan_files
+from luiza_reports.sources import drive as note_drive
+from luiza_reports.sources.drive import API, FOLDER, parse_folder_url, read_drive
 
 ROOT = "synthetic-root-folder-0001"
 URL = f"https://drive.google.com/drive/folders/{ROOT}?usp=sharing"

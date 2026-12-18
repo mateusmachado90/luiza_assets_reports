@@ -2,21 +2,19 @@
 
 import io
 import os
-import sys
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
-sys.path[:0] = [str(Path(__file__).parent), str(Path(__file__).parents[1] / "scripts")]
-
-import check_notes
 import notes_fixtures as fake
 from ledger_fixtures import row
-from ledger_source import LedgerError
-from note_files import NoteFile
-from note_report import default_report_path, report_destination
+from luiza_reports.cli import check_notes as check_notes
+from luiza_reports.notes.files import NoteFile
+from luiza_reports.notes.report import default_report_path, report_destination
+from luiza_reports.paths import REPO
+from luiza_reports.sources.sheet import LedgerError
 
 MATCHING = [
     row("TEST3", 2, 10, "20.01", settlement="0.01"),
@@ -111,14 +109,14 @@ class CommandTest(unittest.TestCase):
         self.assertNotIn("secret-value", output)
 
     def test_report_goes_to_the_output_folder_by_default(self):
-        repo = Path(check_notes.__file__).parents[1]
+        repo = REPO
         self.assertEqual(default_report_path(), repo / "output" / "notes-check.md")
         for allowed in (repo / "output" / "x.md", repo / "temp" / "x.md", self.report):
             self.assertEqual(report_destination(allowed, self.notes), allowed.resolve())
 
     def test_report_is_refused_inside_the_repo_and_the_notes_folder(self):
-        repo = Path(check_notes.__file__).parents[1]
-        for target in (repo / "never-written.md", repo / "scripts" / "never-written.md",
+        repo = REPO
+        for target in (repo / "never-written.md", repo / "src" / "never-written.md",
                        repo / "outputs" / "never-written.md", self.notes / "never-written.md"):  # fmt: skip
             self.report = target
             self.assertEqual(self.run_command()[0], 2)

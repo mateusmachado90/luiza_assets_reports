@@ -1,6 +1,5 @@
 """Offline tests of the ledger model and validation, with synthetic rows."""
 
-import sys
 import tempfile
 import unittest
 from datetime import date
@@ -8,12 +7,10 @@ from decimal import Decimal
 from pathlib import Path
 from unittest.mock import patch
 
-sys.path[:0] = [str(Path(__file__).parent), str(Path(__file__).parents[1] / "scripts")]
-
 import ledger_fixtures as fake
-import check_ledger
-from ledger_model import CATEGORIES, ERROR, WARNING, build_ledger, positions
-from ledger_validation import CODES, validate, details, summary
+from luiza_reports.cli import check_ledger as check_ledger
+from luiza_reports.ledger.model import CATEGORIES, ERROR, WARNING, build_ledger, positions
+from luiza_reports.ledger.validation import CODES, details, summary, validate
 
 TODAY = date(2029, 6, 1)
 SATURDAY = date(2029, 1, 6)
@@ -186,7 +183,7 @@ class CommandTest(unittest.TestCase):
                 patch.object(check_ledger, "read_sheet", return_value=rows), \
                 patch("builtins.print"):
             report = Path(folder, "report.md")
-            with patch("note_report.PRIVATE_FOLDERS", (Path(folder).resolve(),)):
+            with patch("luiza_reports.notes.report.PRIVATE_FOLDERS", (Path(folder).resolve(),)):
                 status = check_ledger.main(["--report", str(report), *extra])
             return status, report.read_text() if report.exists() else None
 

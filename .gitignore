@@ -227,3 +227,8 @@ temp/
 
 # Generated reports (private data)
 output/
+
+# Local data and credentials (private)
+data/
+service-account*.json
+*-credentials.json

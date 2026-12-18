@@ -11,6 +11,33 @@ dependencies = [
     "pdfplumber>=0.11.11",
 ]
 
-[tool.uv]
-# Not an installable package yet. Issue #6 sets up the package layout.
-package = false
+[project.scripts]
+check-ledger = "luiza_reports.cli.check_ledger:main"
+check-notes = "luiza_reports.cli.check_notes:main"
+check-prices = "luiza_reports.cli.check_prices:main"
+refresh-market-data = "luiza_reports.market.data:main"
+rough-report = "luiza_reports.report.rough:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=9",
+    "ruff>=0.15",
+]
+
+[build-system]
+requires = ["uv_build>=0.13,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "luiza_reports"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 125
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["B905"]  # zip() is always over equal-length sequences here.
