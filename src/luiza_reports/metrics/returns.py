@@ -88,7 +88,7 @@ def cdi_returns(cdi, start, days):
 
 
 def ibovespa_returns(closes, start, days):
-    """Ibovespa in percent against the close on or before `start`. No dividends."""
+    """Ibovespa in percent against the close on or before `start`. A total return index."""
     ordered = sorted(closes.items())
 
     def at(day):
