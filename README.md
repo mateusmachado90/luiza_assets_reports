@@ -32,13 +32,12 @@ uses Python 3.14 or newer if it's installed, or downloads it otherwise. It then
 creates a `.venv` folder in the project with the locked versions. Later runs
 keep it in sync with `uv.lock` automatically.
 
-The images are drawn by headless Chromium. Download it once, and on Linux also install its
-system libraries. Run these in the repo folder, without `sudo` (Playwright asks for the password
-when it needs it):
+The images are drawn by headless Chromium. The first `report` or `post-contribution` downloads it
+by itself. Some Linux systems also lack libraries it needs, and then the command says so. Install
+them once, without `sudo` in front (it asks for your password):
 
 ```bash
-uv run playwright install chromium
-uv run playwright install-deps chromium
+uv run setup-renderer
 ```
 
 ### 3. Get a service account key
@@ -124,6 +123,7 @@ uv run check-prices                       # check B3 prices for the held assets
 uv run check-events                       # B3 splits and bonus shares missing from config/
 uv run report                             # allocation pie and return chart from real data, in output/
 uv run post-contribution                  # the monthly contribution post, two images in output/
+uv run setup-renderer                     # once, if Chromium lacks system libraries
 ```
 
 Each command is a console script of the `luiza_reports` package, so `uv run` also

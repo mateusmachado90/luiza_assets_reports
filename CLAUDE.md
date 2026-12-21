@@ -116,7 +116,8 @@ uv run refresh-market-data           # refresh the CDI and Ibovespa caches
 uv run check-events                  # B3 splits and bonus shares missing from config/
 uv run check-prices                  # B3 prices against the held assets (first run downloads ~100 MB a year)
 uv run report                        # allocation pie and return chart from real data, in output/
-uv run post-contribution             # monthly contribution post (needs `uv run playwright install chromium`)
+uv run post-contribution             # monthly contribution post
+uv run setup-renderer                # once per machine, only if Chromium lacks system libraries
 LUIZA_LIVE_TEST=1 uv run pytest tests/test_live_sheet.py   # opt-in, real sheet
 LUIZA_LIVE_TEST=1 uv run pytest tests/test_live_drive.py   # opt-in, real notes folder
 ```

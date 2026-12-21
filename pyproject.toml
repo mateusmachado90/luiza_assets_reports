@@ -21,6 +21,7 @@ refresh-market-data = "luiza_reports.market.data:main"
 check-events = "luiza_reports.cli.check_events:main"
 report = "luiza_reports.cli.report:main"
 post-contribution = "luiza_reports.cli.post_contribution:main"
+setup-renderer = "luiza_reports.cli.setup_renderer:main"
 
 [dependency-groups]
 dev = [
