@@ -1,0 +1,19 @@
+{%- macro icon(name, size=48) -%}
+<svg class="icon" width="{{ size }}" height="{{ size }}" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+{%- if name == "bank" %}<path d="M6 18 24 7l18 11H6ZM11 23v13M20 23v13M28 23v13M37 23v13M6 41h36"/>
+{%- elif name == "shield" %}<path d="M24 5 40 11v12c0 10-7 17-16 20C15 40 8 33 8 23V11L24 5Z"/><path d="m16 24 6 6 11-12"/>
+{%- elif name == "building" %}<path d="M9 42V8h20v34M29 20h10v22M5 42h38M15 15h2M22 15h2M15 23h2M22 23h2M15 31h2M22 31h2M34 27v1M34 34v1"/>
+{%- elif name == "factory" %}<path d="M6 42V24l11 7v-7l11 7v-7l6 4 2-20h5l2 34H6ZM13 36h3M23 36h3M33 36h3"/>
+{%- elif name == "globe" %}<circle cx="24" cy="24" r="18"/><path d="M6 24h36M24 6c-12 12-12 24 0 36M24 6c12 12 12 24 0 36"/>
+{%- elif name == "wallet" %}<path d="M8 14v24h34V17H12a4 4 0 0 1 0-8h25v8"/><path d="M42 24H31v8h11"/>
+{%- elif name == "cart" %}<path d="M5 8h6l6 24h20l5-18H13"/><circle cx="19" cy="40" r="3"/><circle cx="35" cy="40" r="3"/>
+{%- elif name == "piggy" %}<path d="M11 20c3-6 9-8 15-8 3 0 6 1 8 2l6-4v9c2 2 3 4 3 6h2v8h-5c-1 2-3 3-4 4v5h-6v-3h-9v3h-6v-6c-5-3-7-7-7-11 0-2 1-4 3-5Z"/><path d="M21 17h10M34 23v1M8 24c-4 0-4-6 0-6"/><circle cx="26" cy="6" r="4"/>
+{%- endif %}</svg>
+{%- endmacro -%}
+{%- macro brand() -%}
+<div class="brand">Luiza_Assets
+<svg width="150" height="78" viewBox="0 0 150 78" fill="none" stroke="#b98cff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+<path d="M8 68 42 40 66 52 98 22 114 34 142 6M128 6h14v14"/>
+<g fill="#fff" stroke="#9d5cf0"><circle cx="8" cy="68" r="4"/><circle cx="42" cy="40" r="4"/><circle cx="66" cy="52" r="4"/><circle cx="98" cy="22" r="4"/><circle cx="114" cy="34" r="4"/></g>
+</svg></div>
+{%- endmacro -%}

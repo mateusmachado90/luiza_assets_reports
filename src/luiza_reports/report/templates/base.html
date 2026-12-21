@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<style>
+{% for weight, data in fonts.items() %}
+@font-face { font-family: Barlow; font-weight: {{ weight }}; src: url(data:font/ttf;base64,{{ data }}); }
+{% endfor %}
+:root { --bg: #050508; --ink: #f4f4f8; --muted: #a3a3b5; --violet: #9d5cf0; --violet-soft: #c39bff;
+        --lime: #a8e63d; --cyan: #35c5ea; --red: #ff5263; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { width: 1080px; height: 1350px; overflow: hidden; background: var(--bg); color: var(--ink);
+       font-family: Barlow, sans-serif; font-variant-numeric: tabular-nums; padding: 22px;
+       display: flex; flex-direction: column; gap: 16px; }
+.panel { border: 2px solid var(--c, var(--violet)); border-radius: 22px; padding: 20px 26px;
+         box-shadow: 0 0 14px -4px var(--c, var(--violet)), inset 0 0 18px -12px var(--c, var(--violet)); }
+.lime { --c: var(--lime); } .violet { --c: var(--violet); } .cyan { --c: var(--cyan); }
+header { display: flex; align-items: center; gap: 26px; flex: none; }
+h1 { font-size: 112px; font-weight: 800; line-height: .95; text-transform: uppercase; white-space: nowrap; }
+h1 em { font-style: normal; color: transparent; -webkit-text-stroke: 3px var(--violet-soft);
+        filter: drop-shadow(0 0 10px var(--violet)); }
+.subtitle { font-size: 46px; font-weight: 800; color: var(--lime); text-transform: uppercase; }
+.brand { margin-left: auto; font-size: 30px; font-weight: 600; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+h2 { font-size: 36px; font-weight: 800; text-transform: uppercase; text-align: center; color: var(--c, var(--violet-soft)); }
+.icon { flex: none; color: var(--c, var(--violet-soft)); }
+footer { flex: none; margin-top: auto; text-align: center; color: var(--muted); font-size: 21px; line-height: 1.3; white-space: pre-line; }
+{% block style %}{% endblock %}
+</style>
+</head>
+<body>
+{% block body %}{% endblock %}
+<script>
+// Size the text of the .fit areas: larger in light months, smaller until everything is inside the image.
+function fit() {
+  const areas = [...document.querySelectorAll('.fit')];
+  const over = () => document.body.scrollHeight > 1350 || areas.some(a => a.scrollHeight > a.clientHeight + 1 || a.scrollWidth > a.clientWidth + 1);
+  let scale = 1.25;
+  const apply = () => document.documentElement.style.setProperty('--s', scale);
+  apply();
+  while (over() && scale > 0.5) { scale -= 0.02; apply(); }
+  return !over();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "icons.html" import icon, brand %}
+{% block style %}
+h1 { font-size: 138px; }
+.list { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 16px; justify-content: safe center; overflow: hidden; padding: 3px; }
+.list .panel { flex: none; }
+.row { display: flex; align-items: center; gap: 20px; padding: calc(9px * var(--s, 1)) 0; border-bottom: 1px solid #ffffff1f; font-size: calc(33px * var(--s, 1)); }
+.row:last-child { border-bottom: 0; }
+.row .icon { width: calc(44px * var(--s, 1)); height: calc(44px * var(--s, 1)); }
+.row .day { width: 4em; flex: none; color: var(--muted); }
+.row .text { flex: 1; min-width: 0; }
+.row .sub { color: var(--muted); font-size: .76em; margin-left: .5em; }
+.row .value { font-weight: 800; white-space: nowrap; color: var(--c); }
+.sales { --c: var(--red); }
+.summary { flex: none; display: flex; }
+.summary div { flex: 1; text-align: center; font-size: 28px; font-weight: 600; text-transform: uppercase; }
+.summary b { display: block; font-size: 50px; font-weight: 800; color: var(--cyan); }
+.empty { text-align: center; font-size: 34px; color: var(--muted); }
+{% endblock %}
+{% block body %}
+<header class="panel lime">
+  <div><h1><em>Pós {{ number }}</em></h1><div class="subtitle">Movimentações de {{ period }}</div></div>
+  {{ brand() }}
+</header>
+<div class="list fit">
+{% for kind, title, lines in [("sales", "Vencimentos / resgates", sales), ("lime", "Realocações / aportes", buys)] if lines %}
+  <section class="panel {{ kind }}">
+    <h2>{{ title }}</h2>
+    {% for line in lines %}
+    <div class="row">{{ icon(line.icon, 44) }}<div class="day">{{ line.when }}</div>
+      <div class="text">{{ line.name }}<span class="sub">{{ line.subtitle }}</span></div>
+      <div class="value">{{ line.amount }}</div></div>
+    {% endfor %}
+  </section>
+{% else %}
+  <section class="panel violet empty">Sem movimentações depois do aporte.</section>
+{% endfor %}
+</div>
+<section class="panel cyan summary">
+  {% if sales %}<div>Resgatado<b>{{ redeemed }}</b></div>{% endif %}
+  <div>Total aplicado<b>{{ invested }}</b></div>
+  {% if sales %}<div>Aplicado − resgatado<b>{{ balance }}</b></div>{% endif %}
+</section>
+<footer>Não é recomendação de investimento.</footer>
+{% endblock %}

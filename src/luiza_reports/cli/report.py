@@ -40,6 +40,8 @@ from luiza_reports.notes.files import NotesError
 from luiza_reports.notes.report import report_destination, write_private
 from luiza_reports.paths import OUTPUT
 from luiza_reports.report.charts import allocation_pie, returns_line
+from luiza_reports.report.format import long_date
+from luiza_reports.report.render import RenderError
 from luiza_reports.settings import setting
 from luiza_reports.sources.sheet import LedgerError, read_sheet
 from luiza_reports.valuation.accrual import Accrual
@@ -47,18 +49,12 @@ from luiza_reports.valuation.portfolio import Portfolio
 
 OK, LEFT_OUT, FAILED = 0, 1, 2
 MAX_SLICES = 6  # The palette has six colors: the smallest groups share the last slice.
-MONTHS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto",
-          "setembro", "outubro", "novembro", "dezembro"]  # fmt: skip
 INSTRUMENT_GROUPS = {  # Used until every ticker has a Classe in the sheet.
     "RV-Ações": "Ações", "RV-BDR": "Ações", "RV-FII": "FIIs", "RV-FI-Infra": "FIIs", "RV-ETF": "ETFs",
     "RF-CDB": "Renda fixa", "RF-NTN-B": "Renda fixa", "RF-LTN": "Renda fixa", "RF-RDB": "Renda fixa",
     "RF-Fundo-DI": "Renda fixa",
 }  # fmt: skip
 OTHERS = "Outros"
-
-
-def date_text(day):
-    return f"{day.day} de {MONTHS[day.month - 1]} de {day.year}"
 
 
 def group_values(snapshot):
@@ -121,8 +117,8 @@ def run(args):
         f"Dados até {last:%d/%m/%Y}; o IPCA só inclui meses já divulgados. Não é recomendação de investimento."
     )
     OUTPUT.mkdir(exist_ok=True)
-    allocation_pie(OUTPUT / "pie-allocation.png", slices, snapshot.total, date_text(last), note)
-    returns_line(OUTPUT / "returns-vs-benchmarks.png", series, date_text(last), note)
+    allocation_pie(OUTPUT / "pie-allocation.png", slices, snapshot.total, long_date(last), note)
+    returns_line(OUTPUT / "returns-vs-benchmarks.png", series, long_date(last), note)
 
     reasons = Counter(e.reason for e in snapshot.excluded)
     lines = ["# Report details", "", f"Grouped by {how}. Last data date {last}.", "", "## Left out of the value"]
@@ -148,7 +144,7 @@ def main(argv=None):
     parser.add_argument("--report", metavar="FILE")
     try:
         return run(parser.parse_args(argv))
-    except (NotesError, LedgerError, MarketDataError) as error:
+    except (NotesError, LedgerError, MarketDataError, RenderError) as error:
         print(f"Error: {error}", file=sys.stderr)
         return FAILED
 

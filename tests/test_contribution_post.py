@@ -1,0 +1,96 @@
+"""The contribution rule, the post's content and the chart geometry (issue #55). Synthetic data only."""
+
+from datetime import date
+from decimal import Decimal
+
+import pytest
+
+from luiza_reports.ledger.contributions import split_months
+from luiza_reports.ledger.model import Transaction
+from luiza_reports.report.charts import donut_arcs, line_geometry
+from luiza_reports.report.format import brl
+from luiza_reports.report.post import contribution_slide, movements_slide
+from luiza_reports.report.render import render_html
+
+CAIXA = "Caixinha Teste 100% CDI"
+
+
+def row(day, total, ticker="AAAA3", category="RV-Ações"):
+    total = Decimal(total)
+    return Transaction(2, date.fromisoformat(day), 1 if total > 0 else -1, False, ticker, category,
+                       None, None, Decimal(0), Decimal(0), total, Decimal(0), None)  # fmt: skip
+
+
+def only_month(*rows):
+    (month,) = split_months(list(rows)).values()
+    return month
+
+
+def test_first_day_is_the_whole_contribution():
+    month = only_month(row("2029-03-01", "200.37"), row("2029-03-02", "5", CAIXA, "RF-RDB"))
+    assert month.amount == Decimal("200.37")
+    assert len(month.later) == 1
+    assert not month.unusual
+
+
+def test_a_short_first_day_takes_the_next_one():
+    month = only_month(row("2029-03-02", "20"), row("2029-03-05", "180"), row("2029-03-06", "3"))
+    assert month.amount == 200
+    assert [t.total for t in month.later] == [3]
+
+
+def test_a_purchase_a_week_later_is_not_the_contribution():
+    month = only_month(row("2029-03-01", "150"), row("2029-03-09", "50"))
+    assert month.amount == 150
+    assert month.unusual
+
+
+def test_reinvested_redemptions_are_not_new_money():
+    month = only_month(
+        row("2029-03-01", "-100", CAIXA, "RF-RDB"), row("2029-03-01", "180"), row("2029-03-02", "120")
+    )
+    assert month.amount == 200
+    slide = contribution_slide(month)
+    assert slide["amount"] == "R$ 200,00"
+    assert [line["amount"] for line in slide["reinvested"]] == ["−R$ 100,00"]
+
+
+def test_months_are_numbered_in_order():
+    months = split_months([row("2029-01-02", "200"), row("2029-03-01", "200")])
+    assert [month.number for month in months.values()] == [1, 2]
+
+
+def test_movements_sum_each_ticker():
+    month = only_month(
+        row("2029-03-01", "200"),
+        row("2029-03-09", "5.29", CAIXA, "RF-RDB"),
+        row("2029-03-13", "5.67", CAIXA, "RF-RDB"),
+        row("2029-03-20", "-50", "Banco Teste Venc. 20/03/2029 110% CDI", "RF-CDB"),
+    )
+    slide = movements_slide(month)
+    (bought,), (sold,) = slide["buys"], slide["sales"]
+    assert (bought["name"], bought["subtitle"], bought["when"], bought["amount"]) == (
+        "Caixinha Teste", "100% CDI", "2 datas", "R$ 10,96")  # fmt: skip
+    assert (sold["name"], sold["subtitle"]) == ("CDB Banco Teste", "110% CDI · venc. 20/03/2029")
+    assert slide["balance"] == "−R$ 39,04"
+
+
+@pytest.mark.parametrize("count", [1, 9, 16])
+def test_templates_render(count):
+    month = only_month(*[row("2029-03-01", "20", f"T{i}<3") for i in range(count)])
+    html = render_html("contribution.html", **contribution_slide(month))
+    assert "T0&lt;3" in html  # Ledger text is escaped.
+    render_html("movements.html", **movements_slide(month))
+
+
+def test_brl():
+    assert brl(Decimal("1234.5")) == "R$ 1.234,50"
+
+
+def test_chart_geometry():
+    assert len(donut_arcs([3.0, 1.0])) == 2
+    days = [date(2029, 1, 1), date(2030, 6, 1)]
+    chart = line_geometry([("Carteira", days, [0.0, 12.0]), ("CDI", days, [0.0, -3.0])])
+    assert [label for _, label in chart["years"]] == ["2030"]
+    assert [label for _, label, _ in chart["ticks"]][0] == "-5%"
+    assert chart["lines"][0]["value"] == "+12,0%"

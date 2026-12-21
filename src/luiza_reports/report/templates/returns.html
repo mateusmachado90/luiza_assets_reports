@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "icons.html" import brand %}
+{% block style %}
+.chart { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; padding: 22px 30px; }
+.legend { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 40px; }
+.row { display: flex; align-items: center; gap: 16px; font-size: 40px; font-weight: 600; }
+.row b { margin-left: auto; font-weight: 800; }
+.swatch { width: 34px; height: 8px; border-radius: 4px; flex: none; }
+{% endblock %}
+{% block body %}
+<header class="panel lime">
+  <div><h1><em>Rentabilidade</em></h1><div class="subtitle">Carteira vs. {{ names }}</div></div>
+  {{ brand() }}
+</header>
+<section class="panel violet chart">
+  <div class="legend">
+  {% for line in chart.lines %}
+    <div class="row"><span class="swatch" style="background: {{ line.color }}"></span>{{ line.name }}<b>{{ line.value }}</b></div>
+  {% endfor %}
+  </div>
+  <svg width="100%" height="100%" viewBox="0 0 {{ chart.width }} {{ chart.height + 40 }}">
+    {% for y, label, zero in chart.ticks %}
+    <line x1="{{ chart.left }}" x2="{{ chart.width }}" y1="{{ y }}" y2="{{ y }}" stroke="{{ '#8a8a9c' if zero else '#24242f' }}"/>
+    <text x="{{ chart.left - 12 }}" y="{{ y + 8 }}" text-anchor="end" fill="#a3a3b5" font-size="26">{{ label }}</text>
+    {% endfor %}
+    {% for x, label in chart.years %}
+    <text x="{{ x }}" y="{{ chart.height + 30 }}" text-anchor="middle" fill="#a3a3b5" font-size="26">{{ label }}</text>
+    {% endfor %}
+    {% for line in chart.lines | reverse %}
+    <polyline points="{{ line.points }}" fill="none" stroke="{{ line.color }}" stroke-width="{{ 4 if line.name == 'Carteira' else 2.5 }}" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="{{ line.end[0] }}" cy="{{ line.end[1] }}" r="7" fill="{{ line.color }}" stroke="#050508" stroke-width="3"/>
+    {% endfor %}
+  </svg>
+</section>
+<footer>{{ note }}</footer>
+{% endblock %}

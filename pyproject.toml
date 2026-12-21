@@ -7,8 +7,9 @@ license = "MIT"
 requires-python = ">=3.14"
 dependencies = [
     "google-auth[requests]>=2.63.5",
-    "matplotlib>=3.11.2",
+    "jinja2>=3.1.6",
     "pdfplumber>=0.11.11",
+    "playwright>=1.66.1",
 ]
 
 [project.scripts]
@@ -19,6 +20,7 @@ check-prices = "luiza_reports.cli.check_prices:main"
 refresh-market-data = "luiza_reports.market.data:main"
 check-events = "luiza_reports.cli.check_events:main"
 report = "luiza_reports.cli.report:main"
+post-contribution = "luiza_reports.cli.post_contribution:main"
 
 [dependency-groups]
 dev = [

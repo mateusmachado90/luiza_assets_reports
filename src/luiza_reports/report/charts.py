@@ -1,89 +1,85 @@
-"""Charts of the monthly report, drawn from plain data (no ledger access, no calculations).
+"""Charts of the monthly report, drawn from plain data (no ledger access).
 
-Colors are the validated reference palette of the dataviz method, light mode:
-categorical slots in fixed order, text in text colors and never in series colors.
+They are SVG in the same theme as the posts. The series colors were checked for color vision
+deficiencies and contrast on the dark background, and every series is also named in text.
 All text is in Brazilian Portuguese.
 """
 
-import matplotlib
+import math
 
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
+from luiza_reports.report.format import brl, pct
+from luiza_reports.report.render import render_html, render_png
 
-SURFACE, INK, MUTED, GRID = "#ffffff", "#191919", "#666666", "#e6e6e6"
-SERIES = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17"]  # Fixed order.
-SIZE = (10.8, 13.5)  # Inches at 100 dpi: 1080x1350, the 4:5 Instagram size.
+SERIES = ["#9d5cf0", "#5c9e12", "#1795c4", "#c98500", "#d9489a", "#4a72e8"]  # Fixed order.
 
 
-def pct(value, signed=False):
-    text = f"{value:+.1f}".replace(".", ",") if signed else f"{value:.1f}".replace(".", ",")
-    return text + "%"
+def donut_arcs(values, radius=250, inner=165, gap=0.012):
+    """SVG path per value, clockwise from the top, centred on (0, 0)."""
+    total = sum(values)
+    paths, start = [], -math.pi / 2
+    for value in values:
+        sweep = 2 * math.pi * value / total
+        a, b = start + gap / 2, start + max(sweep - gap / 2, gap)
+        if len(values) == 1:
+            a, b = start, start + 2 * math.pi - 0.0001
+        large = int(b - a > math.pi)
+        points = [(r * math.cos(t), r * math.sin(t)) for r, t in ((radius, a), (radius, b), (inner, b), (inner, a))]
+        p, q, r, s = (f"{x:.2f} {y:.2f}" for x, y in points)
+        paths.append(f"M {p} A {radius} {radius} 0 {large} 1 {q} L {r} A {inner} {inner} 0 {large} 0 {s} Z")
+        start += sweep
+    return paths
 
 
-def brl(value):
-    return "R$ " + f"{value:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+def nice_step(span, ticks=5):
+    raw = span / ticks
+    power = 10 ** math.floor(math.log10(raw))
+    return next(step * power for step in (1, 2, 2.5, 5, 10) if step * power >= raw)
 
 
-def new_figure(title, subtitle):
-    figure = plt.figure(figsize=SIZE, facecolor=SURFACE)
-    figure.text(0.06, 0.945, title, fontsize=30, fontweight="bold", color=INK, va="top")
-    figure.text(0.06, 0.895, subtitle, fontsize=15, color=MUTED, va="top")
-    return figure
+def line_geometry(series, width=940, height=640, left=80):
+    """Pixel coordinates for [(name, dates, values)], with shared axes."""
+    days = [day for _, dates, _ in series for day in dates]
+    values = [v for _, _, line in series for v in line]
+    first, span = min(days), max((max(days) - min(days)).days, 1)
+    low, high = min(0, *values), max(0, *values)
+    step = nice_step((high - low) or 1)
+    low, high = math.floor(low / step) * step, math.ceil(high / step) * step or step
 
+    def x(day):
+        return left + (width - left - 12) * (day - first).days / span
 
-def footnote(figure, text):
-    figure.text(0.06, 0.035, text, fontsize=11, color=MUTED, va="bottom", linespacing=1.5)
+    def y(value):
+        return 12 + (height - 24) * (high - value) / (high - low)
+
+    ticks = [low + step * i for i in range(round((high - low) / step) + 1)]
+    lines = []
+    for index, (name, dates, line) in enumerate(series):
+        points = [(x(day), y(v)) for day, v in zip(dates, line)]
+        lines.append({"name": name, "color": SERIES[index], "points": " ".join(f"{a:.1f},{b:.1f}" for a, b in points),
+                      "end": points[-1], "value": pct(line[-1], signed=True)})  # fmt: skip
+    last = max(days)
+    years = [(x(first.replace(year=y_, month=1, day=1)), str(y_)) for y_ in range(first.year + 1, last.year + 1)]
+    return {"width": width, "height": height, "left": left, "lines": lines, "years": years,
+            "ticks": [(y(t), f"{t:g}".replace(".", ",") + "%", abs(t) < 1e-9) for t in ticks]}  # fmt: skip
 
 
 def allocation_pie(path, slices, total, date_text, note):
     """slices: [(name, value)] with at most six parts, largest first."""
-    slices = [(name, float(value)) for name, value in slices]
-    total = float(total)
-    figure = new_figure("Onde está o dinheiro", f"Carteira em {date_text} · total {brl(total)}")
-    axes = figure.add_axes([0.10, 0.37, 0.80, 0.46])
-    names, values = zip(*slices, strict=True)
-    wedges, _ = axes.pie(
-        values, colors=SERIES[: len(values)], startangle=90, counterclock=False,
-        wedgeprops={"edgecolor": SURFACE, "linewidth": 2},  # 2px surface gap between fills.
-    )
-    axes.set_aspect("equal")
-    legend = [f"{name}  {pct(100 * value / total)}  ·  {brl(value)}" for name, value in slices]
-    axes.legend(wedges, legend, loc="upper center", bbox_to_anchor=(0.5, -0.03), frameon=False,
-                fontsize=15, labelcolor=INK, labelspacing=0.9, handlelength=1.2)
-    for wedge, (_, value) in zip(wedges, slices, strict=True):
-        share = value / total
-        if share >= 0.06:  # Direct label only where it fits.
-            import numpy as np
-            angle = np.deg2rad((wedge.theta1 + wedge.theta2) / 2)
-            axes.text(0.62 * np.cos(angle), 0.62 * np.sin(angle), pct(100 * share), ha="center",
-                      va="center", fontsize=18, fontweight="bold", color="#ffffff")
-    footnote(figure, note)
-    figure.savefig(path, dpi=100, facecolor=SURFACE)
-    plt.close(figure)
+    values = [float(value) for _, value in slices]
+    parts = [
+        {"name": name, "color": color, "path": arc, "share": pct(100 * value / float(total)), "amount": brl(value)}
+        for (name, _), value, color, arc in zip(slices, values, SERIES, donut_arcs(values))
+    ]
+    render_png(path, render_html("allocation.html", parts=parts, total=brl(total), date=date_text, note=note))
 
 
 def returns_line(path, series, date_text, note):
     """series: [(name, dates, cumulative return in percent per date)], the portfolio first.
 
-    Each series has its own dates, so a benchmark that isn't published yet simply stops earlier.
+    The data date is part of `note`. Each series has its own dates, so a benchmark that isn't
+    published yet simply stops earlier.
     """
-    names = ", ".join(name for name, _, _ in series[1:])
-    figure = new_figure("Rentabilidade", f"Carteira vs. {names} · até {date_text}")
-    axes = figure.add_axes([0.10, 0.15, 0.80, 0.68], facecolor=SURFACE)
-    for index, (name, dates, values) in enumerate(series):
-        axes.plot(dates, values, color=SERIES[index], linewidth=2.5 if index == 0 else 2,
-                  label=f"{name}  {pct(values[-1], signed=True)}", solid_capstyle="round")
-        axes.plot(dates[-1], values[-1], "o", color=SERIES[index], markersize=9,
-                  markeredgecolor=SURFACE, markeredgewidth=2)
-    axes.axhline(0, color=MUTED, linewidth=1)
-    axes.grid(axis="y", color=GRID, linewidth=1)
-    axes.set_axisbelow(True)
-    axes.yaxis.set_major_formatter(lambda v, _: f"{v:.0f}%")
-    axes.tick_params(colors=MUTED, labelsize=13, length=0)
-    for side in ("top", "right", "left", "bottom"):
-        axes.spines[side].set_visible(False)
-    axes.margins(x=0.01)
-    axes.legend(loc="upper left", frameon=False, fontsize=16, labelcolor=INK, handlelength=1.6)
-    footnote(figure, note)
-    figure.savefig(path, dpi=100, facecolor=SURFACE)
-    plt.close(figure)
+    *others, last = [name for name, _, _ in series[1:]]
+    names = f"{', '.join(others)} e {last}" if others else last
+    chart = line_geometry(series)
+    render_png(path, render_html("returns.html", chart=chart, names=names, note=note))
