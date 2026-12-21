@@ -154,7 +154,8 @@ The code is in `src/luiza_reports/`:
 | `ledger/` | Typed transactions and positions (`model.py`), validation (`validation.py`) |
 | `market/` | CDI, Ibovespa and B3 prices, and their cache |
 | `notes/` | Reading the trading notes and comparing them with the ledger |
-| `valuation/`, `metrics/` | Not started: issues #11 to #14 |
+| `valuation/` | The portfolio's value on any day, and the fixed income estimates |
+| `metrics/` | Time-weighted return and benchmarks |
 | `report/` | The post and chart content, their HTML templates and PNG rendering, and the bundled font (Barlow Condensed, OFL) |
 | `cli/` | The `check-*` commands |
 
@@ -437,5 +438,8 @@ everything comes from the ledger by fixed rules.
   listed as deductions.
 - **Movements**: everything else in the month, summed per ticker, redemptions apart from purchases.
 - **Post number**: the count of months with transactions.
+- **Icons**: the asset's `Classe` chooses the icon when that class has one (`CLASS_ICONS` in
+  `report/post.py`: Inflação, Cripto, Ouro, Dólar, Renda fixa internacional, Imóveis, Ações Brasil,
+  Ações EUA). Otherwise the category does. The icons are SVG, in `report/templates/icons.html`.
 - A contribution more than R$ 10 away from R$ 200 is still drawn, with a warning and exit status 1.
   `output/post-details.md` lists its rows.
