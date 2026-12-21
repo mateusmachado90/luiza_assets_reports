@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none" stroke="#d9c2ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<defs>
+  <linearGradient id="violet" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b37bff"/><stop offset="1" stop-color="#4a1c8a"/></linearGradient>
+  <radialGradient id="coin" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffe79a"/><stop offset="1" stop-color="#d99a0b"/></radialGradient>
+</defs>
+  <!-- a basket holding several assets -->
+  <path d="M12 30 18 10h12v20Z" fill="#5c9e12" stroke="#c9f57a"/>
+  <circle cx="40" cy="18" r="11" fill="url(#coin)" stroke="#ffe79a"/><circle cx="40" cy="18" r="6" stroke="#a87405"/>
+  <path d="M46 30V16l10 4v10Z" fill="#1795c4" stroke="#9fe6ff"/>
+  <path d="M7 31h50l-6 27H13Z" fill="url(#violet)"/>
+  <path d="M5 31h54" stroke-width="4"/>
+  <path d="M10 40h44M12 49h40M20 33l3 23M32 33v23M44 33l-3 23" stroke-width="1.4" opacity=".8"/>
+</svg>

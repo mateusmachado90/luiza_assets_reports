@@ -35,7 +35,7 @@ then the issue you're working on. Each issue lists its context and dependencies.
 - Dark neon: near-black background, violet, lime and cyan accents, red for redemptions,
   condensed Barlow titles. All images are 1080x1350 (4:5).
 - The owner doesn't want "AI slop" in the posts: no generated or filler text, no slogans.
-- Icons are drawn in SVG in the repo (`report/templates/icons.html`). `Classe` chooses a
+- Icons are SVG files, one each, in `report/icons/`; `uv run preview-icons` draws them all. `Classe` chooses a
   row's icon before the category does (`CLASS_ICONS` in `report/post.py`), so a new class
   in `config/asset_classes.json` may need an entry there.
 - The owner reviews visual changes: show a rendered preview from `output/` before asking

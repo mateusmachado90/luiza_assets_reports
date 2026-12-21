@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none" stroke="#d9c2ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<defs>
+  <linearGradient id="violet" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b37bff"/><stop offset="1" stop-color="#4a1c8a"/></linearGradient>
+</defs>
+  <!-- candlesticks and a rising arrow -->
+  <path d="M5 58h54" stroke-width="3"/>
+  <path d="M13 32v22M27 24v26M41 28v20M53 16v24"/>
+  <path d="M9 38h8v12H9ZM23 30h8v15h-8Z" fill="url(#violet)"/>
+  <path d="M37 33h8v10h-8ZM49 21h8v15h-8Z" fill="#5c9e12" stroke="#c9f57a"/>
+  <path d="M7 26 20 14l11 6L49 5M40 5h9v9" stroke="#a8e63d" stroke-width="3.5"/>
+</svg>

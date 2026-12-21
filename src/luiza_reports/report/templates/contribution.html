@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "icons.html" import icon, brand, piggy_bank, shopping_cart %}
+{% from "brand.html" import brand %}
 {% block style %}
 .ring { border: 2px solid var(--violet); border-radius: 50%; width: 154px; height: 154px; display: grid; place-items: center; flex: none; }
 .hero { display: flex; align-items: center; gap: 34px; flex: none; }
@@ -33,12 +33,12 @@
 {% endblock %}
 {% block body %}
 <header class="panel lime">
-  <div class="ring">{{ shopping_cart(116) }}</div>
+  <div class="ring">{{ icon("shopping_cart", 116) }}</div>
   <div><h1>Aporte <em>{{ number }}</em></h1><div class="subtitle">{{ period }}</div></div>
   {{ brand() }}
 </header>
 <section class="panel lime hero">
-  {{ piggy_bank(168) }}
+  {{ icon("piggy_bank", 168) }}
   <div><div class="label">Valor investido</div><div class="amount">{{ amount }}</div></div>
   <div class="when">Compras de<b>{{ when }}</b></div>
 </section>

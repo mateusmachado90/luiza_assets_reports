@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none" stroke="#d9c2ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<defs>
+  <linearGradient id="violet" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b37bff"/><stop offset="1" stop-color="#4a1c8a"/></linearGradient>
+</defs>
+  <!-- globe with a receipt: a foreign share bought here -->
+  <circle cx="28" cy="28" r="23" fill="url(#violet)"/>
+  <path d="M5 28h46M28 5c-15 14-15 32 0 46M28 5c15 14 15 32 0 46M10 15q18 9 36 0M10 41q18-9 36 0" stroke-width="1.5"/>
+  <path d="M35 33h24v27l-4-3-4 3-4-3-4 3-4-3-4 3Z" fill="#f4f4f8"/>
+  <path d="M40 40h14M40 46h14M40 51h8" stroke="#4a1c8a" stroke-width="2.4"/>
+</svg>

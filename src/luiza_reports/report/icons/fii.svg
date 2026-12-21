@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none" stroke="#d9c2ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<defs>
+  <linearGradient id="violet" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b37bff"/><stop offset="1" stop-color="#4a1c8a"/></linearGradient>
+</defs>
+  <!-- two buildings with lit windows -->
+  <path d="M10 58V10l24-6v54Z" fill="url(#violet)"/>
+  <path d="M34 22h20v36H34Z" fill="#43197c"/>
+  <g stroke="none" fill="#ffe79a"><path d="M15 15h5v5h-5ZM25 13h5v5h-5ZM15 25h5v5h-5ZM25 24h5v5h-5ZM15 35h5v5h-5ZM25 35h5v5h-5ZM39 28h4v5h-4ZM47 28h4v5h-4ZM39 38h4v5h-4ZM47 38h4v5h-4Z"/></g>
+  <path d="M18 58V47h9v11" fill="#17072e"/>
+  <path d="M4 58h56" stroke="#a8e63d" stroke-width="3.5"/>
+</svg>

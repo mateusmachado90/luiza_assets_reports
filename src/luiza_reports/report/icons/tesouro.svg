@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none" stroke="#d9c2ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<defs>
+  <radialGradient id="coin" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffe79a"/><stop offset="1" stop-color="#d99a0b"/></radialGradient>
+</defs>
+  <!-- government bond certificate with a seal -->
+  <path d="M8 5h38l8 8v44H8Z" fill="#f4f4f8"/><path d="M46 5v8h8" fill="#cbb6f2"/>
+  <path d="M15 17h24M15 25h32M15 32h20" stroke="#4a1c8a" stroke-width="3"/>
+  <path d="M36 48l-4 14 6-4 4 5 3-13M50 48l4 14-6-4-4 5-3-13" fill="#5c9e12" stroke="#c9f57a" stroke-width="1.5"/>
+  <circle cx="43" cy="43" r="12" fill="url(#coin)" stroke="#ffe79a"/>
+  <path d="m37 43 4 4 8-8" stroke="#6e4a00" stroke-width="3"/>
+</svg>

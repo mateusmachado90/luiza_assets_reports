@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none" stroke="#d9c2ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<defs>
+  <radialGradient id="coin" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffe79a"/><stop offset="1" stop-color="#d99a0b"/></radialGradient>
+</defs>
+  <!-- stack of three gold bars -->
+  <g fill="url(#coin)" stroke="#ffe79a">
+    <path d="M3 56 9 39h20l6 17Z"/><path d="M29 56 35 39h20l6 17Z"/><path d="M16 37 22 20h20l6 17Z"/>
+  </g>
+  <path d="M11 44h16M37 44h16M24 25h16" stroke="#fff4c7" stroke-width="2.4"/>
+  <path d="M13 50h12M39 50h12M26 31h12" stroke="#a87405"/>
+  <path d="M50 8v12M44 14h12M11 17v8M7 21h8" stroke="#ffe79a"/>
+</svg>
