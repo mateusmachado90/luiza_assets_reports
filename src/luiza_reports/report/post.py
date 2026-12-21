@@ -13,10 +13,14 @@ from luiza_reports.valuation.terms import CDI_PERCENT, CDI_PLUS, IPCA_PLUS, Term
 ZERO = Decimal(0)
 MAX_SIDE_BY_SIDE = 7
 KINDS = {  # Category -> (icon, subtitle used when the row has no Classe).
-    "RV-Ações": ("factory", "Ação"), "RV-BDR": ("globe", "BDR"), "RV-ETF": ("globe", "ETF"),
-    "RV-FII": ("building", "Fundo imobiliário"), "RV-FI-Infra": ("building", "Fundo de infraestrutura"),
-    "RF-CDB": ("bank", "CDB"), "RF-NTN-B": ("shield", "Tesouro Direto"), "RF-LTN": ("shield", "Tesouro Direto"),
-    RDB: ("wallet", "Liquidez diária"), DI_FUND: ("wallet", "Fundo DI"),
+    "RV-Ações": ("stock", "Ação"), "RV-BDR": ("bdr", "BDR"), "RV-ETF": ("etf", "ETF"),
+    "RV-FII": ("fii", "Fundo imobiliário"), "RV-FI-Infra": ("infra", "Fundo de infraestrutura"),
+    "RF-CDB": ("cdb", "CDB"), "RF-NTN-B": ("tesouro", "Tesouro Direto"), "RF-LTN": ("tesouro", "Tesouro Direto"),
+    RDB: ("caixinha", "Liquidez diária"), DI_FUND: ("caixinha", "Fundo DI"),
+}  # fmt: skip
+CLASS_ICONS = {  # A Classe says more than the category. Classes not listed keep the category's icon.
+    "Inflação": "inflation", "Cripto": "crypto", "Ouro": "gold",
+    "Imóveis": "fii", "Ações Brasil": "stock", "Ações EUA": "bdr",
 }  # fmt: skip
 EQUITY, FIXED_INCOME, CASH = "Renda variável", "Renda fixa", "Caixa / CDI"
 
@@ -40,6 +44,10 @@ def rate_text(terms):
     if terms.kind == IPCA_PLUS:
         return f"IPCA + {number}% a.a."
     return f"{number}% a.a."
+
+
+def icon_of(t):
+    return CLASS_ICONS.get(t.classe, KINDS[t.category][0])
 
 
 def describe(t):
@@ -67,7 +75,7 @@ def summed(transactions):
     for t in transactions:
         if t.ticker not in lines:
             name, subtitle = describe(t)
-            lines[t.ticker] = {"name": name, "subtitle": subtitle, "icon": KINDS[t.category][0],
+            lines[t.ticker] = {"name": name, "subtitle": subtitle, "icon": icon_of(t),
                                "category": t.category, "group": group_of(t.category),
                                "value": ZERO, "days": set()}  # fmt: skip
         lines[t.ticker]["value"] += t.total

@@ -1,5 +1,6 @@
 """The contribution rule, the post's content and the chart geometry (issue #55). Synthetic data only."""
 
+from dataclasses import replace
 from datetime import date
 from decimal import Decimal
 
@@ -82,6 +83,16 @@ def test_templates_render(count):
     html = render_html("contribution.html", **contribution_slide(month))
     assert "T0&lt;3" in html  # Ledger text is escaped.
     render_html("movements.html", **movements_slide(month))
+
+
+@pytest.mark.parametrize("category, classe, icon", [
+    ("RV-ETF", "Ouro", "gold"), ("RV-ETF", "Cripto", "crypto"), ("RF-CDB", "Inflação", "inflation"),
+    ("RF-CDB", "Pós-fixado", "cdb"), ("RV-ETF", None, "etf"), ("RF-Fundo-DI", "Pós-fixado", "caixinha"),
+])  # fmt: skip
+def test_the_class_chooses_the_icon_when_it_has_one(category, classe, icon):
+    month = only_month(replace(row("2029-03-01", "200", "Teste", category), classe=classe))
+    lines = [line for _, items in contribution_slide(month)["columns"] for line in items]
+    assert [line["icon"] for line in lines] == [icon]
 
 
 def test_brl():
