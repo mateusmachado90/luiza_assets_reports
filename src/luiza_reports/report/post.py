@@ -19,7 +19,7 @@ KINDS = {  # Category -> (icon, subtitle used when the row has no Classe).
     RDB: ("caixinha", "Liquidez diária"), DI_FUND: ("caixinha", "Fundo DI"),
 }  # fmt: skip
 CLASS_ICONS = {  # A Classe says more than the category. Classes not listed keep the category's icon.
-    "Inflação": "inflation", "Cripto": "crypto", "Ouro": "gold",
+    "Inflação": "inflation", "Cripto": "crypto", "Ouro": "gold", "Dólar": "dollar",
     "Imóveis": "fii", "Ações Brasil": "stock", "Ações EUA": "bdr",
 }  # fmt: skip
 EQUITY, FIXED_INCOME, CASH = "Renda variável", "Renda fixa", "Caixa / CDI"

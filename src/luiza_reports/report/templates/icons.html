@@ -87,6 +87,13 @@
   <path d="M11 44h16M37 44h16M24 25h16" stroke="#fff4c7" stroke-width="2.4"/>
   <path d="M13 50h12M39 50h12M26 31h12" stroke="#a87405"/>
   <path d="M50 8v12M44 14h12M11 17v8M7 21h8" stroke="#ffe79a"/>
+{%- elif name == "dollar" %}
+  <!-- dollar coin with exchange arrows: protection against the exchange rate -->
+  <circle cx="32" cy="32" r="18" fill="url(#violet)"/>
+  <circle cx="32" cy="32" r="13.5" stroke-width="1.2" opacity=".6"/>
+  <path d="M38 26c-2-5-13-4-12 1s12 3 12 9-11 7-13 1M32 19v26" stroke="#c9f57a" stroke-width="3.5"/>
+  <path d="M8 27a25 25 0 0 1 43-13M52 5v10H42" stroke="#a8e63d" stroke-width="4"/>
+  <path d="M56 37a25 25 0 0 1-43 13M12 59V49h10" stroke="#35c5ea" stroke-width="4"/>
 {%- endif %}
 </svg>
 {%- endmacro -%}

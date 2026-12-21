@@ -87,7 +87,8 @@ def test_templates_render(count):
 
 @pytest.mark.parametrize("category, classe, icon", [
     ("RV-ETF", "Ouro", "gold"), ("RV-ETF", "Cripto", "crypto"), ("RF-CDB", "Inflação", "inflation"),
-    ("RF-CDB", "Pós-fixado", "cdb"), ("RV-ETF", None, "etf"), ("RF-Fundo-DI", "Pós-fixado", "caixinha"),
+    ("RF-CDB", "Pós-fixado", "cdb"), ("RV-BDR", "Dólar", "dollar"), ("RV-ETF", None, "etf"),
+    ("RF-Fundo-DI", "Pós-fixado", "caixinha"),
 ])  # fmt: skip
 def test_the_class_chooses_the_icon_when_it_has_one(category, classe, icon):
     month = only_month(replace(row("2029-03-01", "200", "Teste", category), classe=classe))
