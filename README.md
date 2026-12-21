@@ -32,6 +32,14 @@ uses Python 3.14 or newer if it's installed, or downloads it otherwise. It then
 creates a `.venv` folder in the project with the locked versions. Later runs
 keep it in sync with `uv.lock` automatically.
 
+The images are drawn by headless Chromium. The first `report` or `post-contribution` downloads it
+by itself. Some Linux systems also lack libraries it needs, and then the command says so. Install
+them once, without `sudo` in front (it asks for your password):
+
+```bash
+uv run setup-renderer
+```
+
 ### 3. Get a service account key
 
 The ledger and the trading notes stay private. The tool reads them as a Google
@@ -114,6 +122,8 @@ uv run refresh-market-data                # refresh the CDI and Ibovespa caches
 uv run check-prices                       # check B3 prices for the held assets
 uv run check-events                       # B3 splits and bonus shares missing from config/
 uv run report                             # allocation pie and return chart from real data, in output/
+uv run post-contribution                  # the monthly contribution post, two images in output/
+uv run setup-renderer                     # once, if Chromium lacks system libraries
 ```
 
 Each command is a console script of the `luiza_reports` package, so `uv run` also
@@ -145,7 +155,7 @@ The code is in `src/luiza_reports/`:
 | `market/` | CDI, Ibovespa and B3 prices, and their cache |
 | `notes/` | Reading the trading notes and comparing them with the ledger |
 | `valuation/`, `metrics/` | Not started: issues #11 to #14 |
-| `report/` | Charts, and later the templates and PNG rendering (`charts.py` draws the pie and the return chart) |
+| `report/` | The post and chart content, their HTML templates and PNG rendering, and the bundled font (Barlow Condensed, OFL) |
 | `cli/` | The `check-*` commands |
 
 Tests are in `tests/`, with synthetic data only.
@@ -413,3 +423,19 @@ out and why, the return). The terminal shows counts only.
 - **Benchmarks**: CDI, Ibovespa (no dividends) and IPCA, from the first contribution. The IPCA only
   includes months already published and is never estimated.
 - **Pie**: grouped by `Classe` when every valued position has one, otherwise by instrument.
+
+## The contribution post
+
+`uv run post-contribution` writes two images to `output/`: the month's contribution, and what moved in
+the previous month after its contribution. `--month YYYY-MM` picks another month. No text is generated:
+everything comes from the ledger by fixed rules.
+
+- **Contribution**: the purchases on the month's first transaction day. If their new money is under
+  R$ 199, the next transaction day is included, when it is at most 4 days later. Rows are never split,
+  so the total shown is the real one, such as R$ 200,37.
+- **New money** is purchases minus sales, so redemptions reinvested on those days don't count. They are
+  listed as deductions.
+- **Movements**: everything else in the month, summed per ticker, redemptions apart from purchases.
+- **Post number**: the count of months with transactions.
+- A contribution more than R$ 10 away from R$ 200 is still drawn, with a warning and exit status 1.
+  `output/post-details.md` lists its rows.

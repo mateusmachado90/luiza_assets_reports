@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% from "icons.html" import icon, brand, piggy_bank, shopping_cart %}
+{% block style %}
+.ring { border: 2px solid var(--violet); border-radius: 50%; width: 154px; height: 154px; display: grid; place-items: center; flex: none; }
+.hero { display: flex; align-items: center; gap: 34px; flex: none; }
+.label { font-size: 36px; font-weight: 600; text-transform: uppercase; }
+.amount { font-size: 104px; font-weight: 800; line-height: 1; color: var(--lime); }
+.when { margin-left: auto; text-align: right; font-size: 30px; color: var(--muted); border-left: 2px solid var(--lime); padding-left: 30px; }
+.when b { display: block; white-space: nowrap; color: var(--ink); font-weight: 600; font-size: 34px; }
+.columns { flex: 1; min-height: 0; display: flex; gap: 16px; }
+.columns .panel { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; padding: 18px; }
+.items { flex: 1; display: flex; flex-direction: column; justify-content: safe center; }
+.item { display: flex; align-items: center; gap: 14px; padding: calc(12px * var(--s, 1)) 4px; border-bottom: 1px solid #ffffff22; }
+.item:last-child { border-bottom: 0; }
+.item .text { flex: 1; min-width: 0; }
+.item .name { font-size: calc(32px * var(--s, 1)); font-weight: 800; line-height: 1.05; overflow-wrap: anywhere; }
+.item .sub { font-size: calc(24px * var(--s, 1)); color: var(--muted); line-height: 1.15; }
+.item .value { font-size: calc(32px * var(--s, 1)); font-weight: 800; color: var(--lime); white-space: nowrap; }
+.item .value.negative { color: var(--red); }
+.item .icon { width: calc(48px * var(--s, 1)); height: calc(48px * var(--s, 1)); }
+.stacked { flex-direction: column; justify-content: safe center; overflow: hidden; padding: 3px; }
+.stacked.columns .panel { flex: none; overflow: visible; }
+.stacked .item { padding: calc(6px * var(--s, 1)) 4px; }
+.stacked .item .text { display: flex; align-items: baseline; gap: 12px; }
+.stacked .items.long { display: grid; grid-template-columns: 1fr 1fr; column-gap: 34px; }
+.long .note { grid-column: 1 / -1; }
+.note { font-size: calc(24px * var(--s, 1)); font-weight: 600; color: var(--red); text-transform: uppercase; margin-top: 8px; }
+.summary { flex: none; display: flex; align-items: stretch; gap: 18px; }
+.summary .cell { flex: 1; text-align: center; font-size: 28px; font-weight: 600; text-transform: uppercase; align-self: center; }
+.summary .cell b { display: block; font-size: 42px; font-weight: 800; color: var(--cyan); }
+.summary .total { flex: 1.4; border: 2px solid var(--violet); border-radius: 16px; padding: 6px; }
+.summary .total b { font-size: 62px; color: var(--violet-soft); }
+{% endblock %}
+{% block body %}
+<header class="panel lime">
+  <div class="ring">{{ shopping_cart(116) }}</div>
+  <div><h1>Aporte <em>{{ number }}</em></h1><div class="subtitle">{{ period }}</div></div>
+  {{ brand() }}
+</header>
+<section class="panel lime hero">
+  {{ piggy_bank(168) }}
+  <div><div class="label">Valor investido</div><div class="amount">{{ amount }}</div></div>
+  <div class="when">Compras de<b>{{ when }}</b></div>
+</section>
+<div class="columns{{ ' stacked fit' if stacked }}">
+{% for title, items in columns %}
+  <section class="panel {{ '' if stacked else 'fit' }} {{ 'violet' if title == 'Renda variável' else 'lime' }}">
+    <h2>{{ title }}</h2>
+    <div class="items{{ ' long' if stacked and items | length > 12 }}">
+    {% for line in items %}
+      <div class="item">{{ icon(line.icon, 52) }}
+        <div class="text"><div class="name">{{ line.name }}</div><div class="sub">{{ line.subtitle }}</div></div>
+        <div class="value">{{ line.amount }}</div></div>
+    {% endfor %}
+    {% if reinvested and loop.first %}
+      <div class="note">Resgates reaplicados</div>
+      {% for line in reinvested %}
+      <div class="item">{{ icon(line.icon, 52) }}
+        <div class="text"><div class="name">{{ line.name }}</div><div class="sub">{{ line.subtitle }}</div></div>
+        <div class="value negative">{{ line.amount }}</div></div>
+      {% endfor %}
+    {% endif %}
+    </div>
+  </section>
+{% endfor %}
+</div>
+<section class="panel cyan summary">
+  {% for name, value in totals %}<div class="cell">{{ name }}<b>{{ value }}</b></div>{% endfor %}
+  <div class="cell total">Total investido<b>{{ amount }}</b></div>
+</section>
+<footer>Não é recomendação de investimento.</footer>
+{% endblock %}

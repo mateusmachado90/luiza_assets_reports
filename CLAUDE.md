@@ -75,10 +75,11 @@ assets. Market data is public and can be fetched again, so its cache is in
 `~/.cache/luiza-reports/` (`$XDG_CACHE_HOME`), not in `output/`.
 
 `valuation/portfolio.py` values the whole portfolio on any day from real data only, leaving out
-and listing what it can't price. `metrics/returns.py` has the time-weighted return (the monthly
+and listing what it can't price. `ledger/contributions.py` splits each month into the contribution and the rest (#55), and
+`post-contribution` draws the two-slide post. Images are HTML templates (`report/templates/`, one
+theme) rendered to PNG by Playwright. `metrics/returns.py` has the time-weighted return (the monthly
 contribution is assumed on the first transaction day of the month) and the CDI, Ibovespa and IPCA
-benchmarks. `report` draws the pie and the return chart (`report/charts.py`) into `output/`. The
-rough prototype (#42) is gone; HTML/PNG templates are still to do (#15).
+benchmarks. `report` draws the pie and the return chart (`report/charts.py`) into `output/`.
 
 Code is the `luiza_reports` package in `src/` (layout in the README): `sources/`,
 `ledger/`, `market/`, `notes/`, `report/` and `cli/`, with `valuation/` and
@@ -115,6 +116,8 @@ uv run refresh-market-data           # refresh the CDI and Ibovespa caches
 uv run check-events                  # B3 splits and bonus shares missing from config/
 uv run check-prices                  # B3 prices against the held assets (first run downloads ~100 MB a year)
 uv run report                        # allocation pie and return chart from real data, in output/
+uv run post-contribution             # monthly contribution post
+uv run setup-renderer                # once per machine, only if Chromium lacks system libraries
 LUIZA_LIVE_TEST=1 uv run pytest tests/test_live_sheet.py   # opt-in, real sheet
 LUIZA_LIVE_TEST=1 uv run pytest tests/test_live_drive.py   # opt-in, real notes folder
 ```

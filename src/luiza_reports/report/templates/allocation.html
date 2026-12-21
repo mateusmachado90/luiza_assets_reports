@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "icons.html" import brand %}
+{% block style %}
+h1 { font-size: 92px; }
+.chart { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 18px; }
+.legend { width: 100%; }
+.row { display: flex; align-items: center; gap: 20px; font-size: 36px; padding: 8px 14px; border-bottom: 1px solid #ffffff1f; }
+.row:last-child { border-bottom: 0; }
+.swatch { width: 24px; height: 24px; border-radius: 6px; flex: none; }
+.row .name { flex: 1; font-weight: 600; }
+.row b { width: 3.6em; text-align: right; font-weight: 800; }
+.row .amount { width: 6.4em; text-align: right; color: var(--muted); }
+{% endblock %}
+{% block body %}
+<header class="panel lime">
+  <div><h1>Onde está <em>o dinheiro</em></h1><div class="subtitle">Carteira em {{ date }}</div></div>
+</header>
+<section class="panel violet chart">
+  <svg width="540" height="540" viewBox="-270 -270 540 540">
+    {% for part in parts %}<path d="{{ part.path }}" fill="{{ part.color }}"/>{% endfor %}
+    <text y="-22" text-anchor="middle" fill="#a3a3b5" font-size="34">TOTAL</text>
+    <text y="42" text-anchor="middle" fill="#a8e63d" font-size="60" font-weight="800">{{ total }}</text>
+  </svg>
+  <div class="legend">
+  {% for part in parts %}
+    <div class="row"><span class="swatch" style="background: {{ part.color }}"></span>
+      <span class="name">{{ part.name }}</span><b>{{ part.share }}</b><span class="amount">{{ part.amount }}</span></div>
+  {% endfor %}
+  </div>
+</section>
+<div style="display:flex; justify-content:flex-end; height:100px">{{ brand() }}</div>
+<footer>{{ note }}</footer>
+{% endblock %}
