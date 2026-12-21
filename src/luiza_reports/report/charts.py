@@ -22,6 +22,7 @@ GROUP_ICONS = {  # A pie slice is a Classe or, until every ticker has one, a gro
 CHART_WIDTH, CHART_HEIGHT = 976, 870
 RADIUS, INNER = 236, 152
 LABEL_WIDTH, LABEL_HEIGHT = 216, 160
+LOGO_HEIGHT = 130  # The logo sits in the bottom-right corner, so the right column ends above it.
 
 
 def donut_arcs(values, radius=RADIUS, inner=INNER, gap=0.012):
@@ -60,7 +61,7 @@ def callouts(values):
         for i in side:  # Push down what would overlap the label above.
             wanted = cy + (RADIUS + 40) * math.sin(angles[i]) - LABEL_HEIGHT / 2
             tops.append(max(wanted, tops[-1] + LABEL_HEIGHT + 8 if tops else 0))
-        limit = CHART_HEIGHT - LABEL_HEIGHT
+        limit = CHART_HEIGHT - LABEL_HEIGHT - (LOGO_HEIGHT if right else 0)
         for n in reversed(range(len(tops))):  # Then up again what went off the bottom.
             tops[n] = min(tops[n], limit)
             limit = tops[n] - LABEL_HEIGHT - 8

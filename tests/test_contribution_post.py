@@ -9,7 +9,7 @@ import pytest
 
 from luiza_reports.ledger.contributions import split_months
 from luiza_reports.ledger.model import Transaction
-from luiza_reports.report.charts import CHART_HEIGHT, LABEL_HEIGHT, callouts, donut_arcs, line_geometry
+from luiza_reports.report.charts import CHART_HEIGHT, LABEL_HEIGHT, LOGO_HEIGHT, callouts, donut_arcs, line_geometry
 from luiza_reports.report.format import brl
 from luiza_reports.report.post import CLASS_ICONS, KINDS, contribution_slide, movements_slide
 from luiza_reports.report.render import ICONS, render_html
@@ -127,6 +127,8 @@ def test_chart_geometry():
 def test_pie_labels_stay_inside_and_apart(values):
     labels = callouts(values)
     assert all(0 <= label["top"] <= CHART_HEIGHT - LABEL_HEIGHT for label in labels)
+    on_the_right = [label for label in labels if label["left"] > 0]
+    assert all(label["top"] + LABEL_HEIGHT <= CHART_HEIGHT - LOGO_HEIGHT for label in on_the_right)
     for side in {label["left"] for label in labels}:
         tops = sorted(label["top"] for label in labels if label["left"] == side)
         assert all(below - above >= LABEL_HEIGHT for above, below in zip(tops, tops[1:]))

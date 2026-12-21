@@ -2,14 +2,13 @@
 {% from "brand.html" import brand %}
 {% block style %}
 header .icon { color: inherit; }
-h1 { font-size: 90px; }
-h1 em { display: block; }
+h1 { font-size: 80px; }
 .subtitle { font-size: 34px; margin-top: 6px; }
-.chart { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 0;
+.chart { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 0;
          background: radial-gradient(circle at 50% 50%, #9d5cf02e, transparent 46%); }
 .stage { position: relative; width: {{ chart.width }}px; height: {{ chart.height }}px; }
 .stage > svg { position: absolute; inset: 0; }
-.donut { filter: drop-shadow(0 0 22px #9d5cf066); }
+.corner { position: absolute; right: 24px; bottom: 18px; }
 .label { position: absolute; width: {{ chart.label_width }}px; height: {{ chart.label_height }}px; border-radius: 16px;
          border: 2px solid var(--slice); background: #0b0b12; box-shadow: 0 0 14px -4px var(--slice);
          display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05; }
@@ -20,13 +19,12 @@ h1 em { display: block; }
 {% endblock %}
 {% block body %}
 <header class="panel lime">
-  {{ icon("piggy_bank", 196) }}
-  <div><h1>Onde está <em>o dinheiro</em></h1><div class="subtitle">Carteira em {{ date }}</div></div>
-  {{ brand() }}
+  {{ icon("piggy_bank", 168) }}
+  <div><h1>Onde está <em>o dinheiro?</em></h1><div class="subtitle">Carteira em {{ date }}</div></div>
 </header>
 <section class="panel violet chart">
 <div class="stage">
-  <svg class="donut" width="{{ chart.width }}" height="{{ chart.height }}">
+  <svg width="{{ chart.width }}" height="{{ chart.height }}">
     <defs>
       <radialGradient id="shine" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="{{ chart.radius }}">
         <stop offset=".66" stop-color="#000" stop-opacity=".35"/><stop offset=".82" stop-color="#fff" stop-opacity=".22"/>
@@ -34,8 +32,6 @@ h1 em { display: block; }
       </radialGradient>
     </defs>
     <g transform="translate({{ chart.width / 2 }} {{ chart.height / 2 }})">
-      <!-- the ring's thickness first, so no slice covers another's top; the circle stays round -->
-      <g transform="translate(0 20)">{% for part in parts %}<path d="{{ part.path }}" fill="{{ part.color }}" opacity=".42"/>{% endfor %}</g>
       {% for part in parts %}<path d="{{ part.path }}" fill="{{ part.color }}"/><path d="{{ part.path }}" fill="url(#shine)"/>{% endfor %}
       <circle r="{{ chart.inner - 12 }}" fill="none" stroke="#a8e63d" stroke-width="2" stroke-dasharray="2 10" opacity=".7"/>
       <text y="-20" text-anchor="middle" fill="#a3a3b5" font-size="32">TOTAL</text>
@@ -55,6 +51,7 @@ h1 em { display: block; }
   </div>
   {% endfor %}
 </div>
+  <div class="corner">{{ brand() }}</div>
 </section>
 <footer>{{ note }}</footer>
 {% endblock %}
