@@ -4,7 +4,7 @@ Reads the ledger from the sheet in LUIZA_SHEET_URL. Prices are B3's (COTAHIST) w
 rebuilt from the corporate events, the Tesouro prices are the Treasury's, and CDB, Caixinha and
 Nu Reserva are estimated from their terms, before tax. A position that can't be valued is left
 out and listed in the private report, never replaced by a guess. The benchmarks are the CDI,
-the IPCA (only the months already published) and the Ibovespa (without dividends).
+the IPCA (only the months already published) and the Ibovespa (a total return index).
 
 Everything is written to the ignored output/ folder. The terminal shows counts only.
 
@@ -113,7 +113,7 @@ def run(args):
     left_out = len(snapshot.excluded)
     note = (
         "Valores estimados, antes de impostos: renda fixa calculada pelas condições de cada contrato.\n"
-        f"{left_out} posições sem preço recente ficam fora do cálculo. Ibovespa sem dividendos.\n"
+        f"{left_out} posições sem preço recente ficam fora do cálculo.\n"
         f"Dados até {last:%d/%m/%Y}; o IPCA só inclui meses já divulgados. Não é recomendação de investimento."
     )
     OUTPUT.mkdir(exist_ok=True)

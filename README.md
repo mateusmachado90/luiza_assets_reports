@@ -422,7 +422,7 @@ out and why, the return). The terminal shows counts only.
 - **Return**: time-weighted, chained month by month. The contribution of a month is assumed to be
   its first transaction day, because the ledger has no contributions column. The details file shows
   how much the result changes if every contribution were on the first day of the month.
-- **Benchmarks**: CDI, Ibovespa (no dividends) and IPCA, from the first contribution. The IPCA only
+- **Benchmarks**: CDI, Ibovespa (a total return index, so it includes dividends) and IPCA, from the first contribution. The IPCA only
   includes months already published and is never estimated.
 - **Pie**: grouped by `Classe` when every valued position has one, otherwise by instrument.
 
