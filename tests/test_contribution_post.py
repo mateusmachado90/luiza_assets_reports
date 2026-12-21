@@ -1,7 +1,9 @@
 """The contribution rule, the post's content and the chart geometry (issue #55). Synthetic data only."""
 
+from dataclasses import replace
 from datetime import date
 from decimal import Decimal
+from xml.etree import ElementTree
 
 import pytest
 
@@ -9,8 +11,8 @@ from luiza_reports.ledger.contributions import split_months
 from luiza_reports.ledger.model import Transaction
 from luiza_reports.report.charts import donut_arcs, line_geometry
 from luiza_reports.report.format import brl
-from luiza_reports.report.post import contribution_slide, movements_slide
-from luiza_reports.report.render import render_html
+from luiza_reports.report.post import CLASS_ICONS, KINDS, contribution_slide, movements_slide
+from luiza_reports.report.render import ICONS, render_html
 
 CAIXA = "Caixinha Teste 100% CDI"
 
@@ -82,6 +84,30 @@ def test_templates_render(count):
     html = render_html("contribution.html", **contribution_slide(month))
     assert "T0&lt;3" in html  # Ledger text is escaped.
     render_html("movements.html", **movements_slide(month))
+
+
+@pytest.mark.parametrize("category, classe, icon", [
+    ("RV-ETF", "Ouro", "gold"), ("RV-ETF", "Cripto", "crypto"), ("RF-CDB", "Inflação", "inflation"),
+    ("RF-CDB", "Pós-fixado", "cdb"), ("RV-BDR", "Dólar", "dollar"), ("RV-ETF", "Renda fixa internacional", "dollar"),
+    ("RV-ETF", None, "etf"),
+    ("RF-Fundo-DI", "Pós-fixado", "caixinha"),
+])  # fmt: skip
+def test_the_class_chooses_the_icon_when_it_has_one(category, classe, icon):
+    month = only_month(replace(row("2029-03-01", "200", "Teste", category), classe=classe))
+    lines = [line for _, items in contribution_slide(month)["columns"] for line in items]
+    assert [line["icon"] for line in lines] == [icon]
+
+
+def test_every_icon_in_use_has_a_file():
+    used = {name for name, _ in KINDS.values()} | set(CLASS_ICONS.values()) | {"piggy_bank", "shopping_cart", "brand"}
+    assert used <= {path.stem for path in ICONS.glob("*.svg")}
+
+
+@pytest.mark.parametrize("path", sorted(ICONS.glob("*.svg")), ids=lambda path: path.stem)
+def test_icons_are_standalone_svg(path):
+    root = ElementTree.parse(path).getroot()  # A broken file would just leave a blank in the image.
+    assert root.tag == "{http://www.w3.org/2000/svg}svg"
+    assert "viewBox" in root.attrib
 
 
 def test_brl():

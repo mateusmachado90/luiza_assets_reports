@@ -124,6 +124,7 @@ uv run check-events                       # B3 splits and bonus shares missing f
 uv run report                             # allocation pie and return chart from real data, in output/
 uv run post-contribution                  # the monthly contribution post, two images in output/
 uv run setup-renderer                     # once, if Chromium lacks system libraries
+uv run preview-icons                      # every icon on one image, to review edits
 ```
 
 Each command is a console script of the `luiza_reports` package, so `uv run` also
@@ -154,7 +155,8 @@ The code is in `src/luiza_reports/`:
 | `ledger/` | Typed transactions and positions (`model.py`), validation (`validation.py`) |
 | `market/` | CDI, Ibovespa and B3 prices, and their cache |
 | `notes/` | Reading the trading notes and comparing them with the ledger |
-| `valuation/`, `metrics/` | Not started: issues #11 to #14 |
+| `valuation/` | The portfolio's value on any day, and the fixed income estimates |
+| `metrics/` | Time-weighted return and benchmarks |
 | `report/` | The post and chart content, their HTML templates and PNG rendering, and the bundled font (Barlow Condensed, OFL) |
 | `cli/` | The `check-*` commands |
 
@@ -437,5 +439,18 @@ everything comes from the ledger by fixed rules.
   listed as deductions.
 - **Movements**: everything else in the month, summed per ticker, redemptions apart from purchases.
 - **Post number**: the count of months with transactions.
+- **Icons**: the asset's `Classe` chooses the icon when that class has one (`CLASS_ICONS` in
+  `report/post.py`: Inflação, Cripto, Ouro, Dólar, Renda fixa internacional, Imóveis, Ações Brasil,
+  Ações EUA). Otherwise the category does. The icons are the SVG files in `report/icons/` (see "Editing the icons").
 - A contribution more than R$ 10 away from R$ 200 is still drawn, with a warning and exit status 1.
   `output/post-details.md` lists its rows.
+
+### Editing the icons
+
+Each drawing is its own file in `src/luiza_reports/report/icons/`, including the piggy bank, the cart and the
+`Luiza_Assets` line. Open one in any SVG editor, such as Inkscape or Figma, or in a text editor.
+
+- Keep the file name and the `viewBox`, which sets the drawing area.
+- Draw text as paths: an icon can't use the page's font.
+- Run `uv run preview-icons` and check `output/icon-options.png`, at large and post sizes.
+- A new icon is a new file, plus its name in `KINDS` or `CLASS_ICONS` (`report/post.py`).

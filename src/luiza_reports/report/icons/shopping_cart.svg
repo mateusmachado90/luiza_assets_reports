@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120" fill="none" stroke="#d9c2ff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+<defs>
+  <linearGradient id="basket" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a566f0"/><stop offset="1" stop-color="#43197c"/></linearGradient>
+</defs>
+<!-- goods in the basket: two coins and a rising bar chart -->
+<circle cx="45" cy="34" r="12" fill="#f2b522" stroke="#ffe79a"/><circle cx="45" cy="34" r="7" stroke="#a87405" stroke-width="1.6"/>
+<circle cx="60" cy="25" r="11" fill="#f2b522" stroke="#ffe79a"/><circle cx="60" cy="25" r="6" stroke="#a87405" stroke-width="1.6"/>
+<path d="M72 46V34h8v12M82 46V26h8v20M92 46V16h8v30" fill="#5c9e12" stroke="#c9f57a" stroke-width="2"/>
+<!-- basket with its wire grid -->
+<path d="M27 46h83L99 80H37Z" fill="url(#basket)"/>
+<path d="M30 57h76M34 69h69M43 47l5 32M58 47l2 32M74 47l-1 32M90 47l-5 32" stroke="#e6d6ff" stroke-width="1.6" opacity=".75"/>
+<path d="M25 46h87" stroke-width="5"/>
+<!-- handle, grip and frame -->
+<path d="M6 24h12l5 10 15 56h62"/>
+<path d="M6 24h11" stroke="#a8e63d" stroke-width="7"/>
+<!-- wheels -->
+<g fill="#17072e" stroke="#a8e63d" stroke-width="4"><circle cx="45" cy="103" r="9"/><circle cx="91" cy="103" r="9"/></g>
+<g fill="#d9c2ff" stroke="none"><circle cx="45" cy="103" r="2.6"/><circle cx="91" cy="103" r="2.6"/></g>
+<path d="M45 91v3M91 91v3"/>
+</svg>

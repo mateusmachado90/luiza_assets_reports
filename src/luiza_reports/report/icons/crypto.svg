@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none" stroke="#d9c2ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<defs>
+  <radialGradient id="coin" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffe79a"/><stop offset="1" stop-color="#d99a0b"/></radialGradient>
+</defs>
+  <!-- bitcoin coin -->
+  <circle cx="32" cy="32" r="28" fill="url(#coin)" stroke="#ffe79a"/>
+  <g transform="rotate(12 32 32)" stroke="#2b1a00" stroke-width="5" stroke-linecap="butt">
+    <path d="M24 18h11c10 0 10 14 0 14H24M35 32c12 0 12 14 0 14H24M25 18v28M20 18h6M20 46h6"/>
+    <path d="M28 11v7M36 11v7M28 46v7M36 46v7" stroke-width="3.5"/>
+  </g>
+</svg>

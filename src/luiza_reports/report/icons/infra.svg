@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none" stroke="#d9c2ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<defs>
+  <linearGradient id="violet" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b37bff"/><stop offset="1" stop-color="#4a1c8a"/></linearGradient>
+</defs>
+  <!-- power pylon and a road -->
+  <path d="M18 56 28 8h8l10 48M23 32l19 13M41 32 22 45M25 22l14 10M39 22 25 32M28 8l9 14M36 8l-9 14" stroke-width="1.8"/>
+  <path d="M12 15h40M16 25h32" stroke-width="3.5"/>
+  <path d="M12 15v5M52 15v5M16 25v5M48 25v5" stroke="#35c5ea" stroke-width="3"/>
+  <path d="M4 62 14 52h36l10 10Z" fill="url(#violet)"/>
+  <path d="M32 54v2M32 59v2" stroke="#a8e63d" stroke-width="3"/>
+</svg>

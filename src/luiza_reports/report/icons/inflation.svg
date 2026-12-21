@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none" stroke="#d9c2ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<defs>
+  <linearGradient id="violet" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b37bff"/><stop offset="1" stop-color="#4a1c8a"/></linearGradient>
+</defs>
+  <!-- shield holding back rising prices -->
+  <path d="M32 3 57 12v18c0 16-10 26-25 31C17 56 7 46 7 30V12Z" fill="url(#violet)"/>
+  <path d="M32 9 51 16v14c0 12-7 20-19 25-12-5-19-13-19-25V16Z" stroke-width="1.2" opacity=".6"/>
+  <path d="M18 46V37h7v9M28.500 46V31h7v15M39 46V25h7v21" fill="#5c9e12" stroke="#c9f57a" stroke-width="1.6"/>
+  <path d="m17 30 11-10 6 5 12-11M38 14h8v8" stroke="#a8e63d" stroke-width="3.5"/>
+</svg>

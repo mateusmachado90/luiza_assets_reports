@@ -22,6 +22,7 @@ check-events = "luiza_reports.cli.check_events:main"
 report = "luiza_reports.cli.report:main"
 post-contribution = "luiza_reports.cli.post_contribution:main"
 setup-renderer = "luiza_reports.cli.setup_renderer:main"
+preview-icons = "luiza_reports.cli.preview_icons:main"
 
 [dependency-groups]
 dev = [

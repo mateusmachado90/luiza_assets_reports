@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block style %}
+body { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat({{ rows }}, 1fr); gap: 10px; }
+.card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 6px; min-height: 0; }
+.card b { font-size: 26px; font-weight: 600; }
+.large { height: 58%; display: flex; align-items: center; }
+.large .icon { width: auto; height: 100%; max-width: 280px; }
+.small { display: flex; align-items: center; gap: 18px; }
+{% endblock %}
+{% block body %}
+{% for name in names %}
+<div class="panel violet card">
+  <div class="large">{{ icon(name, 150) }}</div>
+  <div class="small">{{ icon(name, 52) }}{{ icon(name, 32) }}</div>
+  <b>{{ name }}.svg</b>
+</div>
+{% endfor %}
+{% endblock %}

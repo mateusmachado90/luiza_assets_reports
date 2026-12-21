@@ -30,6 +30,17 @@ then the issue you're working on. Each issue lists its context and dependencies.
 - FII subscriptions have no trading note. The owner marks them with
   `subscrição` in `Descrição`.
 
+## Visual style
+
+- Dark neon: near-black background, violet, lime and cyan accents, red for redemptions,
+  condensed Barlow titles. All images are 1080x1350 (4:5).
+- The owner doesn't want "AI slop" in the posts: no generated or filler text, no slogans.
+- Icons are SVG files, one each, in `report/icons/`; `uv run preview-icons` draws them all. `Classe` chooses a
+  row's icon before the category does (`CLASS_ICONS` in `report/post.py`), so a new class
+  in `config/asset_classes.json` may need an entry there.
+- The owner reviews visual changes: show a rendered preview from `output/` before asking
+  for a merge. Check that long months still fit the image.
+
 ## Git
 
 - Work on a branch and open a PR. The owner merges.
@@ -82,8 +93,8 @@ contribution is assumed on the first transaction day of the month) and the CDI, 
 benchmarks. `report` draws the pie and the return chart (`report/charts.py`) into `output/`.
 
 Code is the `luiza_reports` package in `src/` (layout in the README): `sources/`,
-`ledger/`, `market/`, `notes/`, `report/` and `cli/`, with `valuation/` and
-`metrics/` to come. Modules are named for what they hold, without a noun prefix, and
+`ledger/`, `market/`, `notes/`, `valuation/`, `metrics/`, `report/` and `cli/`.
+Modules are named for what they hold, without a noun prefix, and
 imported absolutely (`from luiza_reports.ledger.model import ...`). Commands are
 console scripts named verb-first (`check-notes`, `check-ledger`), declared in
 `pyproject.toml`. Paths of the repo come from `luiza_reports/paths.py`, and settings

@@ -10,10 +10,12 @@ from functools import cache
 from pathlib import Path
 
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
+from markupsafe import Markup
 from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import sync_playwright
 
 HERE = Path(__file__).parent
+ICONS = HERE / "icons"  # One SVG per drawing, named as the templates and post.py call it.
 WIDTH, HEIGHT = 1080, 1350  # The 4:5 Instagram size.
 WEIGHTS = {400: "Regular", 600: "SemiBold", 800: "ExtraBold"}
 INSTALL_BROWSER = ("install", "--only-shell", "chromium")  # Headless rendering needs nothing else.
@@ -33,8 +35,15 @@ def _fonts():
     }
 
 
+def icon(name, width=48):
+    """An <img> of icons/<name>.svg. As an image, each file keeps its own gradient names."""
+    data = base64.b64encode((ICONS / f"{name}.svg").read_bytes()).decode()
+    return Markup('<img class="icon" alt="" width="{}" src="data:image/svg+xml;base64,{}">').format(width, data)
+
+
 def render_html(template, **data):
     environment = Environment(loader=FileSystemLoader(HERE / "templates"), autoescape=True, undefined=StrictUndefined)
+    environment.globals["icon"] = icon
     return environment.get_template(template).render(fonts=_fonts(), **data)
 
 
