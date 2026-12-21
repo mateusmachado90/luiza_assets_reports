@@ -7,8 +7,42 @@
 {%- elif name == "globe" %}<circle cx="24" cy="24" r="18"/><path d="M6 24h36M24 6c-12 12-12 24 0 36M24 6c12 12 12 24 0 36"/>
 {%- elif name == "wallet" %}<path d="M8 14v24h34V17H12a4 4 0 0 1 0-8h25v8"/><path d="M42 24H31v8h11"/>
 {%- elif name == "cart" %}<path d="M5 8h6l6 24h20l5-18H13"/><circle cx="19" cy="40" r="3"/><circle cx="35" cy="40" r="3"/>
-{%- elif name == "piggy" %}<path d="M11 20c3-6 9-8 15-8 3 0 6 1 8 2l6-4v9c2 2 3 4 3 6h2v8h-5c-1 2-3 3-4 4v5h-6v-3h-9v3h-6v-6c-5-3-7-7-7-11 0-2 1-4 3-5Z"/><path d="M21 17h10M34 23v1M8 24c-4 0-4-6 0-6"/><circle cx="26" cy="6" r="4"/>
 {%- endif %}</svg>
+{%- endmacro -%}
+{%- macro piggy_bank(width=200) -%}
+<svg width="{{ width }}" height="{{ (width * 0.85) | round | int }}" viewBox="0 0 200 170" stroke="#d9c2ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+<defs>
+  <radialGradient id="pig" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="#b98cff"/><stop offset=".55" stop-color="#8743dd"/><stop offset="1" stop-color="#3d1673"/></radialGradient>
+  <radialGradient id="gold" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffe79a"/><stop offset="1" stop-color="#d99a0b"/></radialGradient>
+</defs>
+<!-- tail, then the legs behind the body -->
+<path d="M31 93c-12 2-21-4-18-12 2-7 12-6 11 1-1 5-9 6-16 0" fill="none"/>
+<path d="M62 132v22c0 4 2 6 6 6h10c4 0 6-2 6-6v-14M126 138v16c0 4 2 6 6 6h10c4 0 6-2 6-6v-24" fill="#3d1673"/>
+<!-- body -->
+<ellipse cx="98" cy="96" rx="70" ry="52" fill="url(#pig)"/>
+<!-- front legs -->
+<path d="M44 128v26c0 4 2 6 6 6h11c4 0 6-2 6-6v-16M108 145v9c0 4 2 6 6 6h11c4 0 6-2 6-6v-15" fill="#6a2fbb"/>
+<!-- snout -->
+<path d="M160 82h16c7 0 11 7 11 17s-4 17-11 17h-15" fill="#8743dd"/>
+<ellipse cx="177" cy="99" rx="10" ry="17" fill="#a566f0"/>
+<path d="M175 93v3M179 102v3" stroke="#2a0d52" stroke-width="5"/>
+<!-- ear -->
+<path d="M122 56c6-18 19-28 34-28 3 16-2 31-12 41" fill="#8743dd"/>
+<path d="M132 55c4-9 11-15 18-17 0 9-3 17-8 23" fill="#5a249f" stroke="none"/>
+<!-- eye, cheek and mouth -->
+<circle cx="146" cy="82" r="6" fill="#17072e" stroke="none"/><circle cx="148" cy="80" r="2" fill="#fff" stroke="none"/>
+<path d="M139 71q7-5 14-1" fill="none"/>
+<ellipse cx="143" cy="100" rx="9" ry="5" fill="#ff7ad9" opacity=".45" stroke="none"/>
+<path d="M155 112q7 6 14 1" fill="none"/>
+<!-- shine, wing line and coin slot -->
+<path d="M48 82c6-14 18-23 33-26" fill="none" stroke="#efe4ff" stroke-width="5" opacity=".7"/>
+<path d="M72 112c10 14 32 15 43 3" fill="none" opacity=".45"/>
+<path d="M80 52q17-4 34 0" fill="none" stroke="#17072e" stroke-width="7"/>
+<!-- coin dropping in -->
+<circle cx="97" cy="23" r="21" fill="url(#gold)" stroke="#ffe79a"/>
+<circle cx="97" cy="23" r="15" fill="none" stroke="#a87405" stroke-width="2"/>
+<text x="97" y="32" text-anchor="middle" font-family="Barlow" font-size="27" font-weight="800" fill="#6e4a00" stroke="none">$</text>
+</svg>
 {%- endmacro -%}
 {%- macro brand() -%}
 <div class="brand">Luiza_Assets

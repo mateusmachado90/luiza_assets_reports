@@ -49,7 +49,7 @@ def render_png(path, html):
     except PlaywrightError as error:
         raise RenderError(
             "Chromium could not render. Run `uv run playwright install chromium`, and "
-            f"`sudo uv run playwright install-deps chromium` for its system libraries. ({error.message.splitlines()[0]})"
+            f"`uv run playwright install-deps chromium` for its system libraries. ({error.message.splitlines()[0]})"
         ) from None
     if not fits:
         raise RenderError(f"{Path(path).name}: the content doesn't fit the image.")

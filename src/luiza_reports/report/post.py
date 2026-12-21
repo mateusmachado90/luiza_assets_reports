@@ -102,7 +102,8 @@ def contribution_slide(month):
         "number": f"#{month.number:03d}",
         "period": f"{MONTHS[month.month - 1]}/{month.year}",
         "amount": brl(month.amount),
-        "when": " e ".join(f"{day:%d/%m/%Y}" for day in days),
+        # Both days are in the same month: "05 e 06/03/2029" fits in one line.
+        "when": " e ".join([*(f"{day:%d}" for day in days[:-1]), f"{days[-1]:%d/%m/%Y}"]),
         "columns": columns,
         # A long list doesn't fit side by side: the panels go one above the other, in one-line rows.
         "stacked": any(len(items) > MAX_SIDE_BY_SIDE for _, items in columns),

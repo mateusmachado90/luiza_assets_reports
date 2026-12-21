@@ -33,11 +33,12 @@ creates a `.venv` folder in the project with the locked versions. Later runs
 keep it in sync with `uv.lock` automatically.
 
 The images are drawn by headless Chromium. Download it once, and on Linux also install its
-system libraries:
+system libraries. Run these in the repo folder, without `sudo` (Playwright asks for the password
+when it needs it):
 
 ```bash
 uv run playwright install chromium
-sudo uv run playwright install-deps chromium
+uv run playwright install-deps chromium
 ```
 
 ### 3. Get a service account key

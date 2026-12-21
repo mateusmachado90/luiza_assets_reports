@@ -37,6 +37,7 @@ def test_a_short_first_day_takes_the_next_one():
     month = only_month(row("2029-03-02", "20"), row("2029-03-05", "180"), row("2029-03-06", "3"))
     assert month.amount == 200
     assert [t.total for t in month.later] == [3]
+    assert contribution_slide(month)["when"] == "02 e 05/03/2029"
 
 
 def test_a_purchase_a_week_later_is_not_the_contribution():
