@@ -1,33 +1,57 @@
 {% extends "base.html" %}
 {% from "brand.html" import brand %}
 {% block style %}
-h1 { font-size: 92px; }
-.chart { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 18px; }
-.legend { width: 100%; }
-.row { display: flex; align-items: center; gap: 20px; font-size: 36px; padding: 8px 14px; border-bottom: 1px solid #ffffff1f; }
-.row:last-child { border-bottom: 0; }
-.swatch { width: 24px; height: 24px; border-radius: 6px; flex: none; }
-.row .name { flex: 1; font-weight: 600; }
-.row b { width: 3.6em; text-align: right; font-weight: 800; }
-.row .amount { width: 6.4em; text-align: right; color: var(--muted); }
+header .icon { color: inherit; }
+h1 { font-size: 80px; }
+.subtitle { font-size: 34px; margin-top: 6px; }
+.chart { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 0;
+         background: radial-gradient(circle at 50% 50%, #9d5cf02e, transparent 46%); }
+.stage { position: relative; width: {{ chart.width }}px; height: {{ chart.height }}px; }
+.stage > svg { position: absolute; inset: 0; }
+.corner { position: absolute; right: 24px; bottom: 18px; }
+.label { position: absolute; width: {{ chart.label_width }}px; height: {{ chart.label_height }}px; border-radius: 16px;
+         border: 2px solid var(--slice); background: #0b0b12; box-shadow: 0 0 14px -4px var(--slice);
+         display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05; }
+.label .top { display: flex; align-items: center; gap: 10px; }
+.label b { font-size: 50px; font-weight: 800; }
+.label .name { font-size: 29px; font-weight: 600; margin-top: 4px; text-align: center; padding: 0 8px; line-height: 1; }
+.label .amount { font-size: 27px; color: var(--muted); }
 {% endblock %}
 {% block body %}
 <header class="panel lime">
-  <div><h1>Onde está <em>o dinheiro</em></h1><div class="subtitle">Carteira em {{ date }}</div></div>
+  {{ icon("piggy_bank", 168) }}
+  <div><h1>Onde está <em>o dinheiro?</em></h1><div class="subtitle">Carteira em {{ date }}</div></div>
 </header>
 <section class="panel violet chart">
-  <svg width="540" height="540" viewBox="-270 -270 540 540">
-    {% for part in parts %}<path d="{{ part.path }}" fill="{{ part.color }}"/>{% endfor %}
-    <text y="-22" text-anchor="middle" fill="#a3a3b5" font-size="34">TOTAL</text>
-    <text y="42" text-anchor="middle" fill="#a8e63d" font-size="60" font-weight="800">{{ total }}</text>
+<div class="stage">
+  <svg width="{{ chart.width }}" height="{{ chart.height }}">
+    <defs>
+      <radialGradient id="shine" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="{{ chart.radius }}">
+        <stop offset=".66" stop-color="#000" stop-opacity=".35"/><stop offset=".82" stop-color="#fff" stop-opacity=".22"/>
+        <stop offset="1" stop-color="#000" stop-opacity=".25"/>
+      </radialGradient>
+    </defs>
+    <g transform="translate({{ chart.width / 2 }} {{ chart.height / 2 }})">
+      {% for part in parts %}<path d="{{ part.path }}" fill="{{ part.color }}"/><path d="{{ part.path }}" fill="url(#shine)"/>{% endfor %}
+      <circle r="{{ chart.inner - 12 }}" fill="none" stroke="#a8e63d" stroke-width="2" stroke-dasharray="2 10" opacity=".7"/>
+      <text y="-20" text-anchor="middle" fill="#a3a3b5" font-size="32">TOTAL</text>
+      <text y="36" text-anchor="middle" fill="#a8e63d" font-size="48" font-weight="800">{{ total }}</text>
+    </g>
   </svg>
-  <div class="legend">
+  <svg width="{{ chart.width }}" height="{{ chart.height }}" fill="none">
+    {% for part in parts %}
+    <polyline points="{{ part.line }}" stroke="#f4f4f8" stroke-width="2.5" stroke-linejoin="round"/>
+    <circle cx="{{ part.start[0] }}" cy="{{ part.start[1] }}" r="7" fill="#f4f4f8" stroke="{{ part.color }}" stroke-width="3"/>
+    {% endfor %}
+  </svg>
   {% for part in parts %}
-    <div class="row"><span class="swatch" style="background: {{ part.color }}"></span>
-      <span class="name">{{ part.name }}</span><b>{{ part.share }}</b><span class="amount">{{ part.amount }}</span></div>
-  {% endfor %}
+  <div class="label" style="--slice: {{ part.color }}; left: {{ part.left }}px; top: {{ part.top }}px">
+    <div class="top">{{ icon(part.icon, 52) }}<b>{{ part.share }}</b></div>
+    <span class="name">{{ part.name }}</span><span class="amount">{{ part.amount }}</span>
   </div>
+  {% endfor %}
+</div>
+  <div class="corner">{{ brand() }}</div>
 </section>
-<div style="display:flex; justify-content:flex-end; height:100px">{{ brand() }}</div>
 <footer>{{ note }}</footer>
 {% endblock %}

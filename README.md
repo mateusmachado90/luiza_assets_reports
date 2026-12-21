@@ -448,7 +448,7 @@ everything comes from the ledger by fixed rules.
 ### Editing the icons
 
 Each drawing is its own file in `src/luiza_reports/report/icons/`, including the piggy bank, the cart and the
-`Luiza_Assets` line. Open one in any SVG editor, such as Inkscape or Figma, or in a text editor.
+`luiza_assets` line. Open one in any SVG editor, such as Inkscape or Figma, or in a text editor.
 
 - Keep the file name and the `viewBox`, which sets the drawing area.
 - Draw text as paths: an icon can't use the page's font.
