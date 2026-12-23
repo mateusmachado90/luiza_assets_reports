@@ -1,5 +1,5 @@
 # luiza_assets_reports
-Generates performance reports on a specific investment portfolio.
+Generates performance reports on a specific investment portfolio: https://www.instagram.com/luiza_assets
 
 ## Requirements
 
