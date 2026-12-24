@@ -3,7 +3,8 @@
 - Stocks, funds, ETFs and BDRs: units held that day (corporate events applied) times the B3
   close on or before that day. COTAHIST is not adjusted, and the units are not either.
 - Tesouro Direto: units times the morning base price of the bond.
-- CDB, Caixinha and Nu Reserva: the estimates of fixed_income.py, before tax.
+- CDB, Caixinha and Nu Reserva: the values of fixed_income.py, before tax. Those are estimates, except
+  for the Caixinha on the days its statements cover.
 
 Whatever can't be valued is left out and listed with the reason, never replaced by a guess:
 a ticker with no recent close (it may have stopped trading, issue #2), a bond with no price,
@@ -56,8 +57,9 @@ class Snapshot:
 
 
 class Portfolio:
-    def __init__(self, transactions, events, prices, bonds, accrual):
+    def __init__(self, transactions, events, prices, bonds, accrual, balances=None):
         self.transactions = transactions
+        self.balances = balances  # The Caixinha statements, when there are any.
         self.prices, self.bonds, self.accrual = prices, bonds, accrual
         self.holdings = build_holdings(transactions, events)
         self.info = {}  # ticker -> (category, class), from the first row of each ticker.
@@ -66,7 +68,7 @@ class Portfolio:
 
     def value_at(self, day):
         snapshot = Snapshot(day)
-        fixed = value_fixed_income(self.transactions, self.accrual, day)
+        fixed = value_fixed_income(self.transactions, self.accrual, day, self.balances)
         snapshot.estimated_ipca = fixed.estimated_ipca
         for ticker, value in fixed.values.items():
             category, classe = self.info[ticker]

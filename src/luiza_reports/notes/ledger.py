@@ -2,7 +2,7 @@
 
 import re
 import unicodedata
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
 
@@ -13,7 +13,7 @@ OPERATIONS = {
     "Compra": (BUY, False), "Venda": (SELL, False),
     "Compra DayTrade": (BUY, True), "Venda DayTrade": (SELL, True),
 }  # fmt: skip
-CASH_BOX = "caixinha"  # Caixinha (RF-RDB) has no notes.
+CASH_BOX = "caixinha"  # Caixinha (RF-RDB) has no notes, only a statement: notes/caixinha.py.
 # The owner writes this word in "Descrição" for units bought in a public offer
 # (subscrição, or sobras de subscrição). Brokers issue no trading note for them.
 SUBSCRIPTION = "SUBSCRICAO"
@@ -48,11 +48,19 @@ class LedgerRow:
         return SUBSCRIPTION in words(self.description)
 
 
+@dataclass(frozen=True)
+class CaixinhaRow:
+    number: int
+    day: date
+    total: Decimal  # Signed, as in the sheet.
+
+
 @dataclass
 class Ledger:
     rows: list[LedgerRow]
-    uncovered: list[int]  # Numbers of the rows that can't have notes.
+    uncovered: list[int]  # Numbers of the Caixinha rows with no note, until a statement covers them.
     invalid: list[tuple[int, date | None, str]]  # Row number, date, column.
+    caixinha: list[CaixinhaRow] = field(default_factory=list)  # Those that can be compared with a statement.
 
 
 def words(text):
@@ -81,6 +89,8 @@ def read_ledger(rows):
         # A blank category doesn't make a Caixinha row checkable.
         if category == RDB or (not category and ticker.lower().startswith(CASH_BOX)):
             ledger.uncovered.append(number)
+            if row["Data"] and row["Preço total"] is not None:
+                ledger.caixinha.append(CaixinhaRow(number, row["Data"], row["Preço total"]))
             continue
         kind, operation = kind_of(category), OPERATIONS.get(row["Operação"])
         wrong = {"Data": not row["Data"], "Operação": not operation, "Ticker": not ticker,

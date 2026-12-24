@@ -1,9 +1,10 @@
 """Draws the allocation pie and the return chart from the real pipeline, with no made-up data.
 
 Reads the ledger from the sheet in LUIZA_SHEET_URL. Prices are B3's (COTAHIST) with the units
-rebuilt from the corporate events, the Tesouro prices are the Treasury's, and CDB, Caixinha and
-Nu Reserva are estimated from their terms, before tax. A position that can't be valued is left
-out and listed in the private report, never replaced by a guess. The benchmarks are the CDI,
+rebuilt from the corporate events, the Tesouro prices are the Treasury's, the Caixinha comes from
+its statements in the notes folder where they cover, and CDB, Nu Reserva and any later Caixinha days
+are estimated from their terms, before tax. A position that can't be valued is left out and listed
+in the private report, never replaced by a guess. The benchmarks are the CDI,
 the IPCA (only the months already published) and the Ibovespa (a total return index).
 
 Everything is written to the ignored output/ folder. The terminal shows counts only.
@@ -43,8 +44,10 @@ from luiza_reports.report.charts import allocation_pie, returns_line
 from luiza_reports.report.format import long_date
 from luiza_reports.report.render import RenderError
 from luiza_reports.settings import setting
+from luiza_reports.sources.notes import load_balances
 from luiza_reports.sources.sheet import LedgerError, read_sheet
 from luiza_reports.valuation.accrual import Accrual
+from luiza_reports.valuation.caixinha import interest_lines
 from luiza_reports.valuation.portfolio import Portfolio
 
 OK, LEFT_OUT, FAILED = 0, 1, 2
@@ -87,7 +90,8 @@ def run(args):
     cdi, ibovespa = load_cdi(first), load_ibovespa(first)
     ipca = load_ipca(first.replace(day=1))  # IPCA months are dated their first day.
     last = min(prices.last_date(), cdi.last_date, ibovespa.last_date, bonds.last_date)
-    portfolio = Portfolio(transactions, events, prices, bonds, Accrual(cdi.values, ipca.values))
+    balances, no_statement = load_balances()
+    portfolio = Portfolio(transactions, events, prices, bonds, Accrual(cdi.values, ipca.values), balances)
 
     cache = {}
 
@@ -127,12 +131,16 @@ def run(args):
     lines += ["", "## Slices"] + [f"- {name}: R$ {value:.2f}" for name, value in slices]
     lines += ["", f"Return since the start: {cumulative[-1]:.2f}%. With every contribution on the first day of "
               f"its month instead, it differs by {effect:+.2f} percentage points."]
+    if balances:
+        lines += ["", *interest_lines(balances, transactions)]
     write_private(target, "\n".join(lines) + "\n")
 
     print(f"Data date:           {last} (prices, CDI, Ibovespa, Tesouro)")
     print(f"Positions valued:    {len(snapshot.positions)}, grouped by {how} in {len(slices)} slices")
     print(f"Left out:            {left_out}" + "".join(f", {n} {reason}" for reason, n in sorted(reasons.items())))
     print(f"With a future IPCA:  {len(snapshot.estimated_ipca)} positions use the last published month")
+    print(f"Caixinha:            statement up to {balances.last}, estimated after it" if balances
+          else f"Caixinha:            estimated, {no_statement}")
     print(f"Contribution timing: first-of-month rule changes the return by {effect:+.2f} points")
     print("Wrote output/pie-allocation.png and output/returns-vs-benchmarks.png")
     print("\nTickers and values are in the private report (see README.md).")

@@ -27,6 +27,9 @@ def coverage(scan):
     for layout, count in sorted(Counter(note.layout for note in scan.notes).items()):
         lines.append(f"  {layout}: {count} notes")
     lines.append(f"Trades read:      {len(scan.trades)}")
+    if scan.balances:
+        balances = scan.balances
+        lines.append(f"Caixinha:         {len(scan.statements)} statements, {balances.first} to {balances.last}")
     for reason, count in sorted(Counter(reason for _, reason in scan.problems).items()):
         lines.append(f"NOT PARSED:       {count} files, {reason}")
     if scan.problems:
@@ -39,6 +42,7 @@ def summary(scan, ledger, result, findings, stale=0):
     totals = Counter(row.kind for row in ledger.rows)
     lines = [coverage(scan), "", "Ledger rows matched with a note:"]
     lines += [f"  {kind}: {matched[kind]} of {totals[kind]}" for kind in sorted(totals)]
+    lines.append(f"  compared with the statement (RDB): {len(ledger.caixinha) - len(ledger.uncovered)}")
     lines.append(f"  not covered (RDB): {len(ledger.uncovered)}")
     for category in (*ALERTS, SUBSCRIPTION, CONVENTION):
         group = [f for f in findings if f.category == category and not f.acknowledged]

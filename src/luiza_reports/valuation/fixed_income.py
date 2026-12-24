@@ -1,19 +1,22 @@
 """Values of CDBs, Caixinha and Nu Reserva, estimated from their terms (issue #12).
 
-There is no statement to compare with, so every value here is an estimate, before tax, and
-must be labeled that way. Nothing is corrected: what can't be valued is listed, with the reason.
+CDBs and Nu Reserva have no statement to compare with, so their values are estimates, before tax,
+and must be labeled that way. Nothing is corrected: what can't be valued is listed, with the reason.
 
 - **CDB** (`RF-CDB`): each purchase accrues at the contract's terms from the amount paid, until
   maturity. Sales take the oldest units first. After maturity the value stays at the maturity
   value, and a warning says there is no redemption in the ledger.
-- **Caixinha** (`RF-RDB`): every deposit and withdrawal accrues at the CDI percent in its name.
+- **Caixinha** (`RF-RDB`): the gross balance in its statement, on the days one covers. After the last
+  statement, that balance and the ledger's later movements accrue at the CDI percent in its name.
+  With no statement, every deposit and withdrawal does. A statement row has the interest up to the
+  business day before (notes/caixinha.py), so it is taken as is on its own day, a day of interest behind.
 - **Nu Reserva** (`RF-Fundo-DI`): the quotas held, times the last quota price in the ledger,
   grown by the CDI since that price. Come-cotas isn't in the ledger (issue #24), so the quotas
   can be overstated.
 """
 
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 from luiza_reports.ledger.categories import DI_FUND, RDB
@@ -55,8 +58,11 @@ def terms_of(ticker, row, warnings):
         return None
 
 
-def value_fixed_income(transactions, accrual, day):
-    """Value of every CDB, Caixinha and Nu Reserva position at the end of `day`."""
+def value_fixed_income(transactions, accrual, day, balances=None):
+    """Value of every CDB, Caixinha and Nu Reserva position at the end of `day`.
+
+    balances has the Caixinha statements (notes/caixinha.py), when there are any.
+    """
     result = Valuation(day, data_date=min(day, accrual.last_day))
     by_ticker = {}
     for t in transactions:
@@ -70,7 +76,7 @@ def value_fixed_income(transactions, accrual, day):
         if category == CDB:
             value = value_cdb(ticker, rows, terms, accrual, day, result)
         elif category == RDB:
-            value = value_rdb(ticker, rows, terms, accrual, day, result.warnings)
+            value = value_rdb(ticker, rows, terms, accrual, day, result.warnings, balances)
         else:
             value = value_fund(rows, accrual, day)
         if value:
@@ -120,8 +126,14 @@ def value_cdb(ticker, rows, terms, accrual, day, result):
     return total
 
 
-def value_rdb(ticker, rows, terms, accrual, day, warnings):
+def value_rdb(ticker, rows, terms, accrual, day, warnings, balances=None):
     total = ZERO
+    if balances and balances.first <= day:
+        if day <= balances.last:
+            return balances[day].gross
+        # The last row has the interest up to the business day before it, so growth starts there.
+        total = balances[balances.last].gross * accrual.factor(terms, balances.last - timedelta(days=1), day)
+        rows = [t for t in rows if t.day > balances.last]
     for t in rows:
         total += t.total * accrual.factor(terms, t.day, day)
     if total < 0:

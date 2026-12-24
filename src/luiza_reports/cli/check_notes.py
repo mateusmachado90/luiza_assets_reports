@@ -1,4 +1,4 @@
-"""Check the ledger against the trading notes, in both directions. Alert only.
+"""Check the ledger against the trading notes and the Caixinha statements, in both directions. Alert only.
 
 The notes come from the Google Drive folder in LUIZA_NOTES_DRIVE_URL or, when
 that is not set, from the local folder in LUIZA_NOTES_DIR.
@@ -20,8 +20,9 @@ Exit status: 0 nothing to report, 1 there are findings, 2 the check is incomplet
 import argparse
 import sys
 
+from luiza_reports.notes.caixinha_check import check_caixinha
 from luiza_reports.notes.config import apply_acknowledgements, assign_ids, config_path, load_config
-from luiza_reports.notes.files import NotesError, prefetched, read_folder
+from luiza_reports.notes.files import NotesError, prefetched
 from luiza_reports.notes.findings import ALERTS, build_findings
 from luiza_reports.notes.ledger import read_ledger
 from luiza_reports.notes.matching import match_all
@@ -35,7 +36,7 @@ from luiza_reports.notes.report import (
     write_private,
 )
 from luiza_reports.settings import setting
-from luiza_reports.sources.drive import read_drive
+from luiza_reports.sources.notes import notes_source
 from luiza_reports.sources.sheet import LedgerError, read_sheet
 
 OK, FINDINGS, INCOMPLETE = 0, 1, 2
@@ -45,15 +46,6 @@ def required_setting(name):
     if value := setting(name):
         return value
     raise NotesError(f"Set {name}. See README.md.")
-
-
-def notes_source():
-    """Return the source's name, its local folder (None for Drive) and its reader."""
-    if drive_url := setting("LUIZA_NOTES_DRIVE_URL"):
-        return "Google Drive", None, lambda: read_drive(drive_url)
-    if folder := setting("LUIZA_NOTES_DIR"):
-        return "local folder", folder, lambda: read_folder(folder)
-    raise NotesError("Set LUIZA_NOTES_DRIVE_URL (or LUIZA_NOTES_DIR for a local copy). See README.md.")
 
 
 def run(args):
@@ -77,6 +69,10 @@ def run(args):
     ledger = read_ledger(read_sheet(url))
     result = match_all(scan.notes, ledger.rows, config.renames)
     findings = build_findings(ledger, result, config.renames, scan.notes, config.split_factor)
+    if scan.balances:
+        found, compared = check_caixinha(scan.balances, ledger.caixinha)
+        findings += found
+        ledger.uncovered = [number for number in ledger.uncovered if number not in compared]
     assign_ids(findings)
     stale = apply_acknowledgements(findings, config.acknowledged)
     write_private(target, details(scan, findings))

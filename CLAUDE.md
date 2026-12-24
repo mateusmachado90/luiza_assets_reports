@@ -76,7 +76,9 @@ warning. Terminal output has counts and row numbers only; tickers and values go 
 
 `valuation/` estimates CDB, Caixinha (`RF-RDB`) and Nu Reserva (`RF-Fundo-DI`) from the
 terms in the ticker text (`terms.py`, `accrual.py`, `fixed_income.py`), before tax, and
-`check-fixed-income` backtests the method on the ledger's own sale prices. `market/data.py` fetches the CDI and the monthly IPCA (Banco Central) and the Ibovespa
+`check-fixed-income` backtests the method on the ledger's own sale prices and the Caixinha statements.
+On the days a statement covers, the Caixinha's value is its real gross balance. `valuation/caixinha.py` has its
+interest per month, which only goes to private reports: the owner doesn't publish it. `market/data.py` fetches the CDI and the monthly IPCA (Banco Central) and the Ibovespa
 (Yahoo, unofficial, refused if not daily). `market/tesouro.py` has the Tesouro Direto
 prices, found by the ledger's bond name (type and maturity year). `market/cotahist.py` reads B3's
 COTAHIST yearly files, with header and trailer checks, and `PriceBook` gives the
@@ -105,7 +107,11 @@ from `luiza_reports/settings.py` (environment first, then
 folder in `LUIZA_NOTES_DRIVE_URL` (`sources/drive.py`, same service
 account, `drive.readonly`), or from a local copy in `LUIZA_NOTES_DIR`, with
 deterministic parsers (`notes/`), and never with an LLM. A note that
-fails its own printed totals is a parsing problem, never a ledger error. It
+fails its own printed totals is a parsing problem, never a ledger error. It also compares
+Caixinha rows with the statements named `nubank-caixinha-extrato-YYYY.pdf` in that folder
+(`notes/caixinha.py`, `notes/caixinha_check.py`), a manual request about every 6 months. Statements
+have the owner's CPF and account in the header, which is never kept. `sources/notes.py` lets
+`report` and `check-fixed-income` read only those files. The notes check
 compares both directions and only alerts. Keep names and values out of its
 terminal output: they belong in the private report, in the git-ignored
 `output/` folder with everything else the tool generates. Ticker renames,
