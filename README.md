@@ -368,17 +368,20 @@ the sheet or the notes.
 
 Caixinha has no notes. Its rows are compared with the statement that Nubank's support sends on
 request, as a PDF in Portuguese (`Extrato de Rendimentos - Caixinha RDB`). It is a manual step, done
-about every 6 months. Put the PDF anywhere in the notes folder, named exactly:
+about every 6 months. Put the PDF anywhere in the notes folder, preferably named:
 
 ```text
 nubank-caixinha-extrato-YYYY.pdf
 ```
 
-`YYYY` is the year of its period, so there is one file per year: a newer statement of a year replaces
-the older file, and in Google Drive the older file must be removed, because two files with one name
-are reported. Other commands find the statements by this name, without downloading every note.
-`check-notes` recognizes a statement by its content, so a misnamed one is reported, with exit status 2,
-rather than ignored.
+`YYYY` is the year of its period, so there is one file per year, and a newer statement of a year
+replaces the older file. The content decides what a file is, and the name is only a convention:
+
+- `check-notes` reads the whole folder, so it uses a statement with any name. A different name gives a
+  warning and exit status 1, and the detailed report lists the file.
+- `report` and `check-fixed-income` don't download every note, only PDFs with `caixinha` or `extrato` in
+  the name, in any case. They warn about a different name too. **A statement with neither word is not
+  found by them**, so it would be estimated from the last statement they found, which their terminal line shows.
 
 What the statement has:
 

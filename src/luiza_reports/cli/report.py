@@ -37,6 +37,7 @@ from luiza_reports.metrics.returns import (
     portfolio_returns,
     start_of_month_returns,
 )
+from luiza_reports.notes.caixinha import coverage_text
 from luiza_reports.notes.files import NotesError
 from luiza_reports.notes.report import report_destination, write_private
 from luiza_reports.paths import OUTPUT
@@ -139,8 +140,7 @@ def run(args):
     print(f"Positions valued:    {len(snapshot.positions)}, grouped by {how} in {len(slices)} slices")
     print(f"Left out:            {left_out}" + "".join(f", {n} {reason}" for reason, n in sorted(reasons.items())))
     print(f"With a future IPCA:  {len(snapshot.estimated_ipca)} positions use the last published month")
-    print(f"Caixinha:            statement up to {balances.last}, estimated after it" if balances
-          else f"Caixinha:            estimated, {no_statement}")
+    print(f"Caixinha:            {coverage_text(balances, no_statement)}")
     print(f"Contribution timing: first-of-month rule changes the return by {effect:+.2f} points")
     print("Wrote output/pie-allocation.png and output/returns-vs-benchmarks.png")
     print("\nTickers and values are in the private report (see README.md).")

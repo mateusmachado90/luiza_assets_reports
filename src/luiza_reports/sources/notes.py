@@ -2,7 +2,7 @@
 
 from pathlib import PurePosixPath
 
-from luiza_reports.notes.caixinha import STATEMENT_NAME, merge_statements, read_statement
+from luiza_reports.notes.caixinha import STATEMENT_NAME, is_statement, may_be_statement, merge_statements, parse_statement
 from luiza_reports.notes.config import config_path, load_config
 from luiza_reports.notes.files import NotesError, read_folder
 from luiza_reports.notes.parsers import extract_pages
@@ -23,14 +23,25 @@ def notes_source():
 def load_balances():
     """(Balances, None) from the statements, or (None, why not). The reason has no names or values.
 
-    Only files named as statements are downloaded. Valuation works without them, with an estimate, so
-    a problem here never stops a command: check-notes is what reports it in detail.
+    Only files that may be statements by their name are downloaded, and their content decides. Valuation
+    works without them, with an estimate, so a problem here never stops a command: check-notes is what
+    reports it in detail.
     """
     try:
         config = load_config(config_path())
         files = [file for file in notes_source()[2]()
-                 if STATEMENT_NAME.fullmatch(PurePosixPath(file.name).name) and not config.is_excluded(file.name)]
-        balances = merge_statements([read_statement(extract_pages(file.read()), file.name) for file in files])
+                 if may_be_statement(file.name) and file.readable and not config.is_excluded(file.name)]
+        statements = []
+        for file in files:
+            try:
+                pages = extract_pages(file.read())
+            except ParseError:
+                if STATEMENT_NAME.fullmatch(PurePosixPath(file.name).name):
+                    raise
+                continue  # Some other file, damaged: check-notes reports it.
+            if is_statement(pages):
+                statements.append(parse_statement(pages, file.name))
+        balances = merge_statements(statements)
     except (NotesError, ParseError, OSError) as error:
         return None, str(error) if not isinstance(error, OSError) else "a statement could not be read"
     return (balances, None) if balances else (None, "no statement in the notes folder")

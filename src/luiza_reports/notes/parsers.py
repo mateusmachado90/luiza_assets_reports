@@ -10,7 +10,7 @@ import logging
 
 import pdfplumber
 
-from luiza_reports.notes.caixinha import is_statement, merge_statements, read_statement
+from luiza_reports.notes.caixinha import is_statement, merge_statements, parse_statement
 from luiza_reports.notes.equity import parse_equity
 from luiza_reports.notes.fixed_income import parse_nu_cdb, parse_treasury, parse_xp_cdb
 from luiza_reports.notes.funds import parse_fund_note, parse_fund_statement
@@ -73,7 +73,7 @@ def scan_files(files, is_excluded=lambda name: False):
         try:
             pages = extract_pages(data)
             if is_statement(pages):
-                scan.statements.append(read_statement(pages, file.name))
+                scan.statements.append(parse_statement(pages, file.name))
                 continue
             notes = parse_pages(pages, file.name)
         except ParseError as error:

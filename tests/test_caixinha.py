@@ -17,7 +17,14 @@ from luiza_reports.cli import check_fixed_income, check_notes, report
 from luiza_reports.ledger.categories import RDB
 from luiza_reports.ledger.events import Events
 from luiza_reports.ledger.model import build_ledger
-from luiza_reports.notes.caixinha import STATEMENT_NAME, Balance, merge_statements, parse_statement, read_statement
+from luiza_reports.notes.caixinha import (
+    STATEMENT_NAME,
+    Balance,
+    coverage_text,
+    may_be_statement,
+    merge_statements,
+    parse_statement,
+)
 from luiza_reports.notes.caixinha_check import check_caixinha
 from luiza_reports.notes.files import NoteFile
 from luiza_reports.notes.findings import CAIXINHA_DIFFERS, CAIXINHA_MISSING, CAIXINHA_NO_MOVEMENT
@@ -93,19 +100,32 @@ class ReadingTest(unittest.TestCase):
         scan = scan_files([NoteFile("en.pdf", lambda: fake.make_pdf(text))])
         self.assertEqual(scan.problems, [("en.pdf", "unknown layout")])
 
-    def test_the_file_name_is_strict(self):
+    def test_the_expected_file_name_is_strict(self):
         self.assertTrue(STATEMENT_NAME.fullmatch("nubank-caixinha-extrato-2029.pdf"))
         for name in ("Nubank-Extrato CAIXA - pt.pdf", "nubank-caixinha-extrato-2029 (1).pdf",
                      "nubank-caixinha-extrato-29.pdf", "NUBANK-CAIXINHA-EXTRATO-2029.PDF",
                      "x-nubank-caixinha-extrato-2029.pdf", "nubank-caixinha-extrato-2029.pdf.pdf"):
             self.assertFalse(STATEMENT_NAME.fullmatch(name), name)
 
-    def test_a_wrong_name_or_year_is_a_problem(self):
+    def test_a_wrong_name_or_year_is_used_and_listed(self):
         pages = [fake.caixinha_statement()]
-        self.assertEqual(read_statement(pages, NAME).start, jan(1))
-        for name in ("extrato.pdf", "nubank-caixinha-extrato-2030.pdf"):
-            with self.subTest(name), self.assertRaises(ParseError):
-                read_statement(pages, name)
+        self.assertEqual(merge_statements([parse_statement(pages, NAME)]).misnamed, ())
+        for name in ("folder/extrato.pdf", "nubank-caixinha-extrato-2030.pdf"):
+            with self.subTest(name):
+                merged = merge_statements([parse_statement(pages, name)])
+                self.assertEqual((merged.last, merged.misnamed), (jan(5), (name,)))
+
+    def test_a_period_across_two_years_has_no_expected_name(self):
+        rows = (fake.caixinha_row("01/01/2029", "1.00", "0.00"), fake.caixinha_row("31/12/2028", "1.00", "0.00"))
+        text = fake.caixinha_statement(*rows, start="31/12/2028", end="01/01/2029")
+        merged = merge_statements([parse_statement([text], NAME)])
+        self.assertEqual(merged.misnamed, (NAME,))
+
+    def test_which_names_are_worth_downloading(self):
+        for name in ("a/nubank-caixinha-extrato-2029.pdf", "Caixinha.PDF", "b/EXTRATO final.pdf"):
+            self.assertTrue(may_be_statement(name), name)
+        for name in ("a/statement.pdf", "caixinha.docx", "caixinha/nota.pdf"):
+            self.assertFalse(may_be_statement(name), name)
 
 
 class MergingTest(unittest.TestCase):
@@ -325,12 +345,29 @@ class CommandTest(unittest.TestCase):
         self.assertIn("34.49", report)
         self.assertNotIn("00000000000", report)
 
-    def test_a_misnamed_statement_makes_the_check_incomplete(self):
-        self.add("Nubank-Extrato.pdf")
-        self.add("other.pdf", fake.equity())
+    def test_a_misnamed_statement_is_used_with_a_warning(self):
+        self.add("PRIVATE-NAME.pdf")
+        status, output = self.run_command([caixinha(jan(3), "34.50"), caixinha(jan(4), "1200.00")])
+        self.assertEqual(status, 1)
+        self.assertIn("WARNING:          1 Caixinha statements used, but with an unexpected", output)
+        self.assertIn("compared with the statement (RDB): 2", output)
+        self.assertIn("Differs from the Caixinha statement: 0", output)
+        self.assertNotIn("PRIVATE-NAME", output)
+        self.assertIn("`PRIVATE-NAME.pdf`", self.report.read_text(encoding="utf-8"))
+
+    def test_a_misnamed_statement_that_does_not_add_up_still_fails(self):
+        line = fake.caixinha_row("05/01/2029", "10.00", "1.00").replace("R$ 11.00 R$ 0.00", "R$ 12.00 R$ 0.00")
+        self.add("PRIVATE-NAME.pdf", fake.caixinha_statement(line, start="05/01/2029", end="05/01/2029"))
         status, output = self.run_command([])
         self.assertEqual(status, 2)
-        self.assertIn("NOT PARSED:       1 files, Caixinha statement not named", output)
+        self.assertIn("NOT PARSED:       1 files", output)
+
+    def test_two_files_with_one_name_in_drive_are_used_if_they_agree(self):
+        pdf = fake.make_pdf(fake.caixinha_statement())
+        files = [NoteFile(f"nubank-caixinha-extrato-2029 [{tag}].pdf", lambda: pdf) for tag in ("a", "b")]
+        scan = scan_files(files)
+        self.assertEqual(scan.problems, [])
+        self.assertEqual(len(scan.balances.misnamed), 2)
 
     def test_without_statements_the_rows_stay_not_covered(self):
         self.add("other.pdf", fake.equity())
@@ -350,12 +387,33 @@ class LoadingTest(unittest.TestCase):
         environment.start()
         self.addCleanup(environment.stop)
 
-    def test_only_files_named_as_statements_are_read(self):
+    def test_only_files_that_may_be_statements_are_read(self):
         (self.folder / "sub").mkdir()
         (self.folder / "sub/nubank-caixinha-extrato-2029.pdf").write_bytes(fake.make_pdf(fake.caixinha_statement()))
         (self.folder / "damaged.pdf").write_bytes(b"not a pdf")
         merged, reason = load_balances()
-        self.assertEqual((merged.last, reason), (jan(5), None))
+        self.assertEqual((merged.last, merged.misnamed, reason), (jan(5), (), None))
+
+    def test_a_misnamed_statement_is_found_by_a_word_in_its_name(self):
+        (self.folder / "Extrato Caixinha (1).pdf").write_bytes(fake.make_pdf(fake.caixinha_statement()))
+        merged, reason = load_balances()
+        self.assertEqual((merged.last, merged.misnamed, reason), (jan(5), ("Extrato Caixinha (1).pdf",), None))
+        self.assertIn("WARNING: 1 files with an unexpected name", coverage_text(merged, reason))
+        self.assertNotIn("Extrato Caixinha", coverage_text(merged, reason))
+
+    def test_other_files_with_those_words_are_skipped(self):
+        (self.folder / "Nubank_Extrato_de_Fundos.pdf").write_bytes(fake.make_pdf(fake.statement()))
+        (self.folder / "extrato-danificado.pdf").write_bytes(b"not a pdf")
+        (self.folder / "nubank-caixinha-extrato-2029.pdf").write_bytes(fake.make_pdf(fake.caixinha_statement()))
+        self.assertEqual(load_balances()[0].last, jan(5))
+
+    def test_a_statement_that_does_not_add_up_stops_the_statements_whatever_its_name(self):
+        line = fake.caixinha_row("05/01/2029", "10.00", "1.00").replace("R$ 11.00 R$ 0.00", "R$ 12.00 R$ 0.00")
+        text = fake.caixinha_statement(line, start="05/01/2029", end="05/01/2029")
+        (self.folder / "extrato.pdf").write_bytes(fake.make_pdf(text))
+        merged, reason = load_balances()
+        self.assertIsNone(merged)
+        self.assertIn("gross differs", reason)
 
     def test_no_statement_is_a_reason_not_a_failure(self):
         self.assertEqual(load_balances(), (None, "no statement in the notes folder"))

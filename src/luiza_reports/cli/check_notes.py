@@ -81,7 +81,7 @@ def run(args):
     if scan.problems:
         return INCOMPLETE
     alerts = any(found.category in ALERTS and not found.acknowledged for found in findings)
-    return FINDINGS if alerts else OK
+    return FINDINGS if alerts or (scan.balances and scan.balances.misnamed) else OK
 
 
 def main(argv=None):

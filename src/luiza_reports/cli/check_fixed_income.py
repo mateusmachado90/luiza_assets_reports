@@ -23,6 +23,7 @@ from zoneinfo import ZoneInfo
 from luiza_reports.ledger.validation import validate
 from luiza_reports.market.data import load_cdi, load_ipca
 from luiza_reports.market.types import MarketDataError
+from luiza_reports.notes.caixinha import coverage_text
 from luiza_reports.notes.files import NotesError
 from luiza_reports.notes.report import report_destination, write_private
 from luiza_reports.paths import OUTPUT
@@ -60,8 +61,7 @@ def run(args):
     print(f"Positions valued:  {len(valuation.values)}, {len(valuation.estimated_ipca)} with an IPCA still to be published")
     for code, count in sorted(codes.items()):
         print(f"  [warning] {count} x {code}")
-    print(f"Caixinha:          statement up to {balances.last}, estimated after it" if balances
-          else f"Caixinha:          estimated, {no_statement}")
+    print(f"Caixinha:          {coverage_text(balances, no_statement)}")
     for kind, label in (("cdb-sale", "CDB sales"), ("fund-quota", "Nu Reserva quota prices"),
                         ("caixinha", "Caixinha balance at month-ends")):
         stats = summarize([c for c in checks if c.kind == kind])

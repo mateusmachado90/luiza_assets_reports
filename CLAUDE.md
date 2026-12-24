@@ -108,10 +108,11 @@ folder in `LUIZA_NOTES_DRIVE_URL` (`sources/drive.py`, same service
 account, `drive.readonly`), or from a local copy in `LUIZA_NOTES_DIR`, with
 deterministic parsers (`notes/`), and never with an LLM. A note that
 fails its own printed totals is a parsing problem, never a ledger error. It also compares
-Caixinha rows with the statements named `nubank-caixinha-extrato-YYYY.pdf` in that folder
+Caixinha rows with the statements in that folder, preferably named `nubank-caixinha-extrato-YYYY.pdf`, where
+any other name only warns because the content decides
 (`notes/caixinha.py`, `notes/caixinha_check.py`), a manual request about every 6 months. Statements
 have the owner's CPF and account in the header, which is never kept. `sources/notes.py` lets
-`report` and `check-fixed-income` read only those files. The notes check
+`report` and `check-fixed-income` download only PDFs with `caixinha` or `extrato` in the name. The notes check
 compares both directions and only alerts. Keep names and values out of its
 terminal output: they belong in the private report, in the git-ignored
 `output/` folder with everything else the tool generates. Ticker renames,

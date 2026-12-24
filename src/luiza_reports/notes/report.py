@@ -30,6 +30,9 @@ def coverage(scan):
     if scan.balances:
         balances = scan.balances
         lines.append(f"Caixinha:         {len(scan.statements)} statements, {balances.first} to {balances.last}")
+        if balances.misnamed:
+            lines.append(f"WARNING:          {len(balances.misnamed)} Caixinha statements used, but with an unexpected "
+                         "file name. The detailed report lists them.")
     for reason, count in sorted(Counter(reason for _, reason in scan.problems).items()):
         lines.append(f"NOT PARSED:       {count} files, {reason}")
     if scan.problems:
@@ -85,6 +88,12 @@ def details(scan, findings):
             if found.detail:
                 lines.append(f"  - {found.detail}")
             lines += [f"  - file: `{source}`" for source in found.sources]
+    misnamed = scan.balances.misnamed if scan.balances else ()
+    lines += ["", f"## Caixinha statements with an unexpected file name ({len(misnamed)})", ""]
+    if misnamed:
+        lines += ["They were used. Rename them to `nubank-caixinha-extrato-YYYY.pdf`, with the year of the period: "
+                  "`report` and `check-fixed-income` only find a file with `caixinha` or `extrato` in its name.", ""]
+    lines += [f"- `{name}`" for name in misnamed]
     lines += ["", f"## Files not parsed ({len(scan.problems)})", ""]
     lines += [f"- `{name}`: {reason}" for name, reason in scan.problems]
     for title, names in (("not read, not PDF", scan.not_read), ("excluded", scan.excluded),

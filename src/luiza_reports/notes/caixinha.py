@@ -20,8 +20,8 @@ from pathlib import PurePosixPath
 
 from luiza_reports.notes.text import check, day, find
 
-STATEMENT_NAME = re.compile(r"nubank-caixinha-extrato-(\d{4})\.pdf")  # A file's name, without its folders.
-NAME_HELP = "Caixinha statement not named nubank-caixinha-extrato-YYYY.pdf, with the year of its period"
+STATEMENT_NAME = re.compile(r"nubank-caixinha-extrato-(\d{4})\.pdf")  # The expected name, without its folders.
+CANDIDATE = re.compile(r"caixinha|extrato", re.IGNORECASE)  # Worth downloading to see if it is a statement.
 TITLE = "Extrato de Rendimentos - Caixinha RDB"
 COLUMNS = "Data Valor Investido Rendimento Valor Bruto IR IOF Líquido"
 DATE = r"\d{2}/\d{2}/\d{4}"
@@ -58,10 +58,11 @@ class Statement:
 class Balances:
     """The days of the statements together: continuous, with no conflicting values."""
 
-    def __init__(self, rows, opens_at_zero, sources):
+    def __init__(self, rows, opens_at_zero, sources, misnamed=()):
         self.rows = rows  # {day: Balance}
         self.opens_at_zero = opens_at_zero  # The first row is the first deposit, not the start of a period.
         self.sources = sources
+        self.misnamed = misnamed  # Files used, but not named as expected. Private: names can carry details.
         self.first, self.last = min(rows), max(rows)
 
     def __getitem__(self, when):
@@ -105,12 +106,26 @@ def parse_statement(pages, source):
     return Statement(name, start, end, tuple(rows), source)
 
 
-def read_statement(pages, source):
-    """Parse a statement and check that its file name can be found by the commands that need it."""
-    statement = parse_statement(pages, source)
-    named = STATEMENT_NAME.fullmatch(PurePosixPath(source).name)
-    check(named and statement.start.year == statement.end.year == int(named[1]), NAME_HELP)
-    return statement
+def may_be_statement(source):
+    """Whether a file is worth downloading, for the commands that don't read the whole folder."""
+    name = PurePosixPath(source).name
+    return name.lower().endswith(".pdf") and CANDIDATE.search(name) is not None
+
+
+def has_expected_name(statement):
+    """The name is only a convention: the content decides what a file is, so this only warns."""
+    named = STATEMENT_NAME.fullmatch(PurePosixPath(statement.source).name)
+    return bool(named) and statement.start.year == statement.end.year == int(named[1])
+
+
+def coverage_text(balances, reason):
+    """One line for the terminal, with no names or values."""
+    if not balances:
+        return f"estimated, {reason}"
+    text = f"statement up to {balances.last}, estimated after it"
+    if balances.misnamed:
+        text += f". WARNING: {len(balances.misnamed)} files with an unexpected name, see check-notes"
+    return text
 
 
 def merge_statements(statements):
@@ -126,4 +141,5 @@ def merge_statements(statements):
     days = sorted(rows)
     check(days[-1] - days[0] == ONE_DAY * (len(days) - 1), "Caixinha statements leave a gap between them")
     first = ordered[0]
-    return Balances(rows, first.rows[0].day > first.start, tuple(statement.source for statement in ordered))
+    misnamed = tuple(statement.source for statement in ordered if not has_expected_name(statement))
+    return Balances(rows, first.rows[0].day > first.start, tuple(statement.source for statement in ordered), misnamed)
