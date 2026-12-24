@@ -10,6 +10,7 @@ import logging
 
 import pdfplumber
 
+from luiza_reports.notes.caixinha import is_statement, merge_statements, parse_statement
 from luiza_reports.notes.equity import parse_equity
 from luiza_reports.notes.fixed_income import parse_nu_cdb, parse_treasury, parse_xp_cdb
 from luiza_reports.notes.funds import parse_fund_note, parse_fund_statement
@@ -70,7 +71,11 @@ def scan_files(files, is_excluded=lambda name: False):
             continue
         scan.pdfs += 1
         try:
-            notes = parse_pages(extract_pages(data), file.name)
+            pages = extract_pages(data)
+            if is_statement(pages):
+                scan.statements.append(parse_statement(pages, file.name))
+                continue
+            notes = parse_pages(pages, file.name)
         except ParseError as error:
             scan.problems.append((file.name, str(error)))
             continue
@@ -89,4 +94,8 @@ def scan_files(files, is_excluded=lambda name: False):
                 scan.duplicates.append(file.name)
             else:
                 scan.problems.append((file.name, "conflicts with another copy of the same note"))
+    try:
+        scan.balances = merge_statements(scan.statements)
+    except ParseError as error:
+        scan.problems.append(("Caixinha statements", str(error)))
     return scan

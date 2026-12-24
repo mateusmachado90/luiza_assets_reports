@@ -151,11 +151,11 @@ The code is in `src/luiza_reports/`:
 
 | Package | Holds |
 |---|---|
-| `sources/` | Access to the Google Sheet (`sheet.py`) and the Drive folder (`drive.py`) |
+| `sources/` | Access to the Google Sheet (`sheet.py`), the Drive folder (`drive.py`) and the notes folder, wherever it is (`notes.py`) |
 | `ledger/` | Typed transactions and positions (`model.py`), validation (`validation.py`) |
 | `market/` | CDI, Ibovespa and B3 prices, and their cache |
-| `notes/` | Reading the trading notes and comparing them with the ledger |
-| `valuation/` | The portfolio's value on any day, and the fixed income estimates |
+| `notes/` | Reading the trading notes and the Caixinha statements, and comparing them with the ledger |
+| `valuation/` | The portfolio's value on any day, the fixed income estimates, and the Caixinha's interest |
 | `metrics/` | Time-weighted return and benchmarks |
 | `report/` | The post and chart content, their HTML templates and PNG rendering, and the bundled font (Barlow Condensed, OFL) |
 | `cli/` | The `check-*` commands |
@@ -242,9 +242,10 @@ them and checks them against the ledger.
 
 ### Fixed income estimates
 
-There is no statement for CDBs, Caixinha or Nu Reserva, so `valuation/fixed_income.py`
-estimates their values from the terms, **before tax**, and reports must label them that way
-(issue #12). Nothing needs typing: the terms are read from the ticker text.
+There is no statement for CDBs or Nu Reserva, so `valuation/fixed_income.py` estimates their
+values from the terms, **before tax**, and reports must label them that way (issue #12). Nothing
+needs typing: the terms are read from the ticker text. The Caixinha has statements, which
+replace the estimate on the days they cover (see "Caixinha statements").
 
 - Formats: `125% CDI`, `CDI + 2,05% a.a.`, `IPCA + 8,5%` (also `IPCA+8,5%`), and a fixed
   `14,3%`, `15,88% a.a.` or `12,25% prefixado`. `Venc. dd/mm/aaaa` gives the maturity, and
@@ -256,7 +257,9 @@ estimates their values from the terms, **before tax**, and reports must label th
 - **CDB** (`RF-CDB`): each purchase grows from the amount paid until maturity, and sales take
   the oldest units first. After maturity the value stays at the maturity value, with a
   `past-maturity` warning until the ledger has the redemption.
-- **Caixinha** (`RF-RDB`): every deposit and withdrawal grows at the CDI percent in its name.
+- **Caixinha** (`RF-RDB`): the gross balance in its statement, on the days one covers. After the last
+  statement, that balance and the ledger's later movements grow at the CDI percent in its name. With
+  no statement, every deposit and withdrawal does.
 - **Nu Reserva** (`RF-Fundo-DI`): the quotas held times the last quota price in the ledger,
   grown by the CDI since then. Come-cotas isn't in the ledger (issue #24), so the quotas can
   be overstated.
@@ -265,7 +268,8 @@ estimates their values from the terms, **before tax**, and reports must label th
 
 `check-fixed-income` values the positions as of the last CDI date and checks the method
 against the ledger itself: every CDB sale has the price the bank paid per unit, and every
-Nu Reserva trade has the quota price. The terminal shows counts and percentages, and the
+Nu Reserva trade has the quota price. The Caixinha estimate is checked against its statements, at
+each month-end. The terminal shows counts and percentages, and the
 values go to `output/fixed-income-check.md`. On the owner's ledger, the estimate of a CDB sale
 had a median error of 0.01%, with 90% of them under 0.53% and the worst at 2.9% (all fixed-rate
 and CDI CDBs: no IPCA CDB has been sold yet, so that method is not backtested). The Nu Reserva
@@ -360,7 +364,47 @@ the sheet or the notes.
   shows them with their Drive ID in brackets after the name.
 - Screenshots and other files that aren't PDFs are listed as not read.
 
-Caixinha has no notes, so its rows are counted as not covered.
+### Caixinha statements
+
+Caixinha has no notes. Its rows are compared with the statement that Nubank's support sends on
+request, as a PDF in Portuguese (`Extrato de Rendimentos - Caixinha RDB`). It is a manual step, done
+about every 6 months. Put the PDF anywhere in the notes folder, preferably named:
+
+```text
+nubank-caixinha-extrato-YYYY.pdf
+```
+
+`YYYY` is the year of its period, so there is one file per year, and a newer statement of a year
+replaces the older file. The content decides what a file is, and the name is only a convention:
+
+- `check-notes` reads the whole folder, so it uses a statement with any name. A different name gives a
+  warning and exit status 1, and the detailed report lists the file.
+- `report` and `check-fixed-income` don't download every note, only PDFs with `caixinha` or `extrato` in
+  the name, in any case. They warn about a different name too. **A statement with neither word is not
+  found by them**, so it would be estimated from the last statement they found, which their terminal line shows.
+
+What the statement has:
+
+- One row per calendar day, with balances and no list of movements. Movements are the changes in
+  `Valor Investido`, so each day is netted.
+- `Rendimento` is the interest still in the balance, and it falls on a withdrawal. `IR` and `IOF` are
+  what would be due on a redemption that day, not what was paid.
+- A row has the deposits of its day, and the interest up to the business day before.
+
+What `check-notes` compares, alerting only:
+
+- A day with only deposits must change the invested value by exactly what the ledger has.
+- A withdrawal in the ledger is the cash received, with interest and after tax. It must be no less
+  than the principal that left, and no more than that plus the interest available. The day's interest
+  isn't known to the cent, so it is bounded by 0.1% of the balance, and a small error can pass.
+- A movement in the statement that the ledger lacks, and a ledger row on a day with no movement.
+- The statement has to add up, have continuous days and fit its period. Statements can overlap if they
+  agree, can't leave a gap, and must be of one Caixinha. Anything else is a problem with the file, never
+  a ledger error, and the exit status is 2.
+- Rows outside the statements' period count as not covered, with no alert.
+
+The ledger is assumed to have one Caixinha. Personal data in the statement's header is never read into
+the tool's results or reports.
 
 Units bought in a public offer (subscrição, or sobras de subscrição) have no
 trading note either. Write the word `subscrição` in `Descrição` (any case, with
@@ -413,10 +457,13 @@ Limits of the check:
 
 `uv run report` values the portfolio from real data only and writes `output/pie-allocation.png`,
 `output/returns-vs-benchmarks.png` and the private `output/report-details.md` (slices, what was left
-out and why, the return). The terminal shows counts only.
+out and why, the return, and the Caixinha's interest per month). The interest stays out of the images.
+The terminal shows counts only.
 
 - **Value**: units held that day (corporate events applied) times the B3 close; Tesouro bond prices;
-  CDB, Caixinha and Nu Reserva from the estimates of `check-fixed-income`, before tax. What cannot be
+  the Caixinha from its statements; CDB, Nu Reserva and the Caixinha after its last statement from the
+  estimates of `check-fixed-income`, before tax. Without a usable statement, the Caixinha is estimated
+  too, and the terminal says why. What cannot be
   valued (no recent price, oversold, unknown terms) is left out and listed, never guessed. The
   command exits 1 when anything was left out, and the charts say how many positions it was.
 - **Return**: time-weighted, chained month by month. The contribution of a month is assumed to be

@@ -2,27 +2,29 @@
 
 There is no statement for CDBs, but each sale in the ledger has the price the bank paid per
 unit. Each one is a real data point for the method: the estimate for that unit on the day of the
-sale against what was paid. The same goes for the Nu Reserva quota price between two trades.
-The check never changes anything. It measures how far the estimates can be trusted.
+sale against what was paid. The same goes for the Nu Reserva quota price between two trades, and for
+the Caixinha estimate against the balance in its statements. The check never changes anything. It
+measures how far the estimates can be trusted.
 """
 
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
-from luiza_reports.ledger.categories import DI_FUND
-from luiza_reports.valuation.fixed_income import CDB, FULL_CDI, terms_of
+from luiza_reports.ledger.categories import DI_FUND, RDB
+from luiza_reports.metrics.returns import checkpoints
+from luiza_reports.valuation.fixed_income import CDB, FULL_CDI, terms_of, value_rdb
 
 ZERO = Decimal(0)
 
 
 @dataclass(frozen=True)
 class Check:
-    kind: str  # "cdb-sale" or "fund-quota".
+    kind: str  # "cdb-sale", "fund-quota" or "caixinha".
     ticker: str
     row: int
     day: date
-    estimated: Decimal  # Price per unit.
+    estimated: Decimal  # Price per unit, or the balance of a Caixinha.
     actual: Decimal
 
     @property
@@ -78,6 +80,30 @@ def fund_quotas(ticker, rows, accrual):
             estimated = previous.price * accrual.factor(FULL_CDI, previous.day, t.day)
             checks.append(Check("fund-quota", ticker, t.row, t.day, estimated, t.price))
         previous = t
+    return checks
+
+
+def caixinha_checks(transactions, accrual, balances):
+    """One Check per month-end the statements and the CDI cover, estimating from the ledger alone.
+
+    A statement row has that day's movements and the interest up to the day before, so the estimate
+    is built the same way.
+    """
+    checks, warnings = [], []
+    rows = [t for t in transactions if t.category == RDB]
+    tickers = {t.ticker for t in rows}
+    if len(tickers) != 1:
+        return checks
+    ticker = tickers.pop()
+    terms = terms_of(ticker, rows[0].row, warnings)
+    if not terms:
+        return checks
+    for day in checkpoints(balances.first, min(balances.last, accrual.last_day)):
+        before = [t for t in rows if t.day < day]
+        same_day = sum((t.total for t in rows if t.day == day), ZERO)
+        estimated = value_rdb(ticker, before, terms, accrual, day - timedelta(days=1), warnings) + same_day
+        if balances[day].gross and before:
+            checks.append(Check("caixinha", ticker, before[-1].row, day, estimated, balances[day].gross))
     return checks
 
 

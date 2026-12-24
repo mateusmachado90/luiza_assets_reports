@@ -162,3 +162,33 @@ def make_pdf(*pages, bold_twice=False):
     pdf += b"".join(b"%010d 00000 n \n" % offset for offset in offsets)
     pdf += b"trailer\n<< /Size %d /Root 1 0 R >>\n" % (len(objects) + 1)
     return pdf + b"startxref\n%d\n%%%%EOF\n" % start
+
+
+def caixinha_row(when, invested, income, tax="0.00", iof="0.00"):
+    """A row of a Caixinha statement from its inputs, with the totals worked out the way it prints them."""
+    invested_cents, income_cents = (round(float(value) * 100) for value in (invested, income))
+    gross = invested_cents + income_cents
+    net = gross - round(float(tax) * 100) - round(float(iof) * 100)
+    values = [invested_cents, income_cents, gross, round(float(tax) * 100), round(float(iof) * 100), net]
+    return " ".join([when, *(f"R$ {value / 100:,.2f}" for value in values)])
+
+
+def caixinha_statement(*rows, start="01/01/2029", end="05/01/2029", name="CAIXA TESTE"):
+    """Newest first, as it is printed. The personal data is invented."""
+    rows = rows or (
+        caixinha_row("05/01/2029", "1234.50", "0.50"),
+        caixinha_row("04/01/2029", "1234.50", "0.00"),
+        caixinha_row("03/01/2029", "34.50", "0.00"),
+    )
+    return "\n".join([
+        "Extrato de Rendimentos - Caixinha RDB",
+        "Dados da conta Nome: PESSOA FICTICIA",
+        "CPF: 00000000000",
+        "Conta: 0000000-0",
+        f"Período do extrato {start} a {end}",
+        f"Nome da Caixinha {name}",
+        "Data Valor Investido Rendimento Valor Bruto IR IOF Líquido",
+        *rows,
+        "CNPJ: 00.000.000/0001-00",
+        "Em caso de qualquer dúvida, fique à vontade para nos contatar.",
+    ])

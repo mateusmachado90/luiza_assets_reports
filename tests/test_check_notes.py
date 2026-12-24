@@ -125,7 +125,7 @@ class CommandTest(unittest.TestCase):
     def test_drive_is_used_when_set(self):
         self.env["LUIZA_NOTES_DRIVE_URL"] = "synthetic-drive-folder"
         files = [NoteFile("PRIVATE-NAME.pdf", lambda: fake.make_pdf(fake.equity()))]
-        with patch.object(check_notes, "read_drive", return_value=files) as read_drive:
+        with patch("luiza_reports.sources.notes.read_drive", return_value=files) as read_drive:
             status, output = self.run_command()
         read_drive.assert_called_once_with("synthetic-drive-folder")
         self.assertEqual(status, 0)

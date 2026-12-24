@@ -19,7 +19,11 @@ SUB_CENT = "Same amount as the note, but not rounded to cents (#4)"
 CONVENTION = "Convention only, not an error"
 SUBSCRIPTION = "Subscription, no note expected"
 BAD_SUBSCRIPTION = "Subscription with unexpected values"
-ALERTS = (MISSING, DIFFERS, AMBIGUOUS, INVALID, SUB_CENT, NO_NOTE, BAD_SUBSCRIPTION)
+CAIXINHA_MISSING = "In the Caixinha statement, missing in the ledger"
+CAIXINHA_DIFFERS = "Differs from the Caixinha statement"
+CAIXINHA_NO_MOVEMENT = "In the ledger, no movement in the Caixinha statement"
+ALERTS = (MISSING, DIFFERS, AMBIGUOUS, INVALID, SUB_CENT, NO_NOTE, BAD_SUBSCRIPTION,
+          CAIXINHA_MISSING, CAIXINHA_DIFFERS, CAIXINHA_NO_MOVEMENT)  # fmt: skip
 
 
 @dataclass

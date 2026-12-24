@@ -51,6 +51,8 @@ class Scan:
     excluded: list[str] = field(default_factory=list)
     duplicates: list[str] = field(default_factory=list)
     pdfs: int = 0
+    statements: list = field(default_factory=list)  # Caixinha statements, as notes/caixinha.py reads them.
+    balances: object | None = None  # The statements merged: notes/caixinha.py's Balances.
 
     @property
     def trades(self):
