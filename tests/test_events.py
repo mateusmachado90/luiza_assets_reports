@@ -6,10 +6,11 @@ from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
-from luiza_reports.ledger.events import EVENTS_PATH, Bonus, EventsError, Split, load_events, parse_events
+from luiza_reports.ledger.events import EVENTS_PATH, Bonus, EventsError, Exchange, Split, load_events, parse_events
 
 SPLIT = {"ticker": "test3", "ex_date": "2029-01-05", "old": 1, "new": 2, "ledger_adjusted": False, "source": "u"}
 BONUS = {"ticker": "test3", "ex_date": "2029-01-05", "percent": "12.5", "source": "u"}
+EXCHANGE = {"ticker": "oldx3", "new_ticker": "newx3", "ex_date": "2029-01-05", "ratio": "1.5", "source": "u"}
 
 
 class ParseTest(unittest.TestCase):
@@ -26,6 +27,21 @@ class ParseTest(unittest.TestCase):
                 parse_events({"bonuses": [{**BONUS, **change}]})
         with self.assertRaises(EventsError):
             parse_events({"bonuses": [{k: v for k, v in BONUS.items() if k != "source"}]})
+
+    def test_valid_exchange(self):
+        events = parse_events({"exchanges": [EXCHANGE]})
+        self.assertEqual(events.exchanges, [Exchange("OLDX3", "NEWX3", date(2029, 1, 5), Decimal("1.5"), "u")])
+        self.assertEqual(parse_events({}).exchanges, [])
+
+    def test_invalid_exchanges(self):
+        for change in ({"ratio": 1.5}, {"ratio": "abc"}, {"ratio": "0"}, {"ratio": "-1"}, {"ratio": "NaN"},
+                       {"new_ticker": "OLDX3"}, {"new_ticker": None}, {"ex_date": "05/01/2029"}, {"extra": 1}):
+            with self.subTest(change), self.assertRaises(EventsError):
+                parse_events({"exchanges": [{**EXCHANGE, **change}]})
+        with self.assertRaises(EventsError):
+            parse_events({"exchanges": [{k: v for k, v in EXCHANGE.items() if k != "source"}]})
+        with self.assertRaises(EventsError):
+            parse_events({"exchanges": {}})
 
     def test_invalid_files(self):
         for data in ([], {"other": 1}, {"splits": {}}, {"bonuses": "x"}, {"renames": {"A": 1}}, {"splits": [SPLIT, None]}):
@@ -51,7 +67,7 @@ class TrackedFileTest(unittest.TestCase):
     def test_every_entry_has_a_public_source_and_a_business_day(self):
         events = load_events(EVENTS_PATH)
         self.assertTrue(events.splits and events.bonuses)
-        for entry in (*events.splits, *events.bonuses):
+        for entry in (*events.splits, *events.bonuses, *events.exchanges):
             with self.subTest(entry.ticker, day=entry.ex_date):
                 self.assertTrue(entry.source.startswith("https://"))
                 self.assertLess(entry.ex_date.weekday(), 5)
@@ -61,6 +77,12 @@ class TrackedFileTest(unittest.TestCase):
         events = load_events(EVENTS_PATH)
         keys = [(e.ticker, e.ex_date) for e in (*events.splits, *events.bonuses)]
         self.assertEqual(len(keys), len(set(keys)))
+        given = [e.ticker for e in events.exchanges]
+        self.assertEqual(len(given), len(set(given)))  # A ticker is exchanged once, then it's gone.
+        for exchange in events.exchanges:
+            with self.subTest(exchange.ticker):
+                self.assertEqual(exchange.new_ticker, exchange.new_ticker.upper())
+                self.assertNotIn(exchange.ticker, events.renames)  # The ledger keeps the old ticker.
 
 
 if __name__ == "__main__":

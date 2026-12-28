@@ -86,6 +86,9 @@ def run(args):
     for t in ledger.transactions:
         tickers.setdefault(t.ticker, t.category)
         first_day.setdefault(t.ticker, t.day)
+    for ticker, line in holdings.timelines.items():  # Received in an exchange, maybe never traded.
+        tickers.setdefault(ticker, tickers[holdings.origin(ticker)])
+        first_day[ticker] = min(first_day.get(ticker, line[0][0]), line[0][0])
     held = {t: c for t, c in tickers.items() if c in CHECKED and holdings.timelines.get(t)}
     issuers = sorted({(t[:4], c == FUND) for t, c in held.items()})
     skipped = sum(1 for c in tickers.values() if c.startswith("RV-") and c not in CHECKED)

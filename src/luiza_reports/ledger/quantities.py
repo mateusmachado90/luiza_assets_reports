@@ -10,6 +10,9 @@ turns every trade into the units on its own trade date, then replays the events 
 - A bonus adds `percent` % of the units held, whole units only, for the same reason. The owner
   keeps the whole bonus shares and reinvests the cash of the fraction, so that cash is treated
   like a dividend: not tracked, and visible later as a purchase in the ledger.
+- An exchange (a merger or a share conversion, issue #2) moves the units to another ticker at a
+  ratio, whole units only. The fraction and any cash part of the deal are paid in cash, treated
+  like the cash of a bonus. The ledger keeps the old ticker for the trades before the exchange.
 - An event applies from its ex date on, before the trades of that day.
 """
 
@@ -26,6 +29,7 @@ class Holdings:
 
     timelines: dict[str, list[tuple[date, Fraction]]] = field(default_factory=dict)
     fractions: list[tuple[int, str]] = field(default_factory=list)  # (row, ticker) of odd quantities.
+    sources: dict[str, str] = field(default_factory=dict)  # Ticker received in an exchange: the one given.
 
     def units(self, ticker, day):
         """Units held at the end of `day`: 0 before the first trade."""
@@ -38,41 +42,65 @@ class Holdings:
         found = {ticker: self.units(ticker, day) for ticker in self.timelines}
         return {ticker: units for ticker, units in found.items() if units}
 
+    def origin(self, ticker):
+        """The ledger ticker a position comes from: itself, or the first one of its exchanges."""
+        seen = {ticker}
+        while ticker in self.sources and self.sources[ticker] not in seen:
+            ticker = self.sources[ticker]
+            seen.add(ticker)
+        return ticker
+
 
 def build_holdings(transactions, events):
-    """Replay each ticker's trades and events. Only transactions with a quantity count."""
+    """Replay the trades and events in date order. Only transactions with a quantity count.
+
+    All tickers are replayed together, because an exchange moves units from one to another.
+    """
     holdings = Holdings()
-    steps = {}  # ticker -> [(day, order, kind, payload)]. Events (0) go before trades (1) of a day.
+    steps = []  # (day, order, sequence, kind, payload). Events (0) go before trades (1) of a day.
     for t in transactions:
         if t.quantity is not None:
-            steps.setdefault(t.ticker, []).append((t.day, 1, "trade", t))
+            steps.append((t.day, 1, len(steps), "trade", t))
+    for kind, items in (("split", events.splits), ("bonus", events.bonuses), ("exchange", events.exchanges)):
+        steps += [(item.ex_date, 0, len(steps) + i, kind, item) for i, item in enumerate(items)]
+    steps.sort(key=lambda step: step[:3])  # Stable: the ledger order within a day, then the file order.
+    adjusted = {}
     for split in events.splits:
-        if split.ticker in steps:
-            steps[split.ticker].append((split.ex_date, 0, "split", split))
-    for bonus in events.bonuses:
-        if bonus.ticker in steps:
-            steps[bonus.ticker].append((bonus.ex_date, 0, "bonus", bonus))
-    for ticker, items in steps.items():
-        items.sort(key=lambda item: (item[0], item[1]))  # Stable: the ledger order within a day.
-        adjusted = [s for s in events.splits if s.ticker == ticker and s.ledger_adjusted]
-        units, line = Fraction(0), []
-        for day, _, kind, item in items:
-            if kind == "trade":
-                traded = at_trade_date(item.quantity, day, adjusted)
-                if traded.denominator != Fraction(item.quantity).denominator:  # Made odd by a split.
-                    holdings.fractions.append((item.row, ticker))
-                units += traded
-            elif units <= 0:  # Nothing held, or oversold (the validation reports it): nothing to adjust.
-                pass
-            elif kind == "split":
-                units = Fraction(floor(units * item.new / item.old))
+        if split.ledger_adjusted:
+            adjusted.setdefault(split.ticker, []).append(split)
+    units = {}  # Only the tickers traded or received so far.
+
+    def record(ticker, day):
+        line = holdings.timelines.setdefault(ticker, [])
+        if line and line[-1][0] == day:
+            line[-1] = (day, units[ticker])
+        else:
+            line.append((day, units[ticker]))
+
+    for day, _, _, kind, item in steps:
+        if kind == "trade":
+            traded = at_trade_date(item.quantity, day, adjusted.get(item.ticker, []))
+            if traded.denominator != Fraction(item.quantity).denominator:  # Made odd by a split.
+                holdings.fractions.append((item.row, item.ticker))
+            units[item.ticker] = units.get(item.ticker, Fraction(0)) + traded
+            record(item.ticker, day)
+            continue
+        if item.ticker not in units:
+            continue  # Never held before this event.
+        held = units[item.ticker]
+        if held > 0:  # Nothing held, or oversold (the validation reports it): nothing to adjust.
+            if kind == "split":
+                units[item.ticker] = Fraction(floor(held * item.new / item.old))
+            elif kind == "bonus":
+                units[item.ticker] += floor(held * Fraction(item.percent) / 100)
             else:
-                units += floor(units * Fraction(item.percent) / 100)
-            if line and line[-1][0] == day:
-                line[-1] = (day, units)
-            else:
-                line.append((day, units))
-        holdings.timelines[ticker] = line
+                received = floor(held * Fraction(item.ratio))
+                units[item.ticker] = Fraction(0)
+                if received or item.new_ticker in units:
+                    units[item.new_ticker] = units.get(item.new_ticker, Fraction(0)) + received
+                    holdings.sources.setdefault(item.new_ticker, item.ticker)
+                    record(item.new_ticker, day)
+        record(item.ticker, day)
     return holdings
 
 

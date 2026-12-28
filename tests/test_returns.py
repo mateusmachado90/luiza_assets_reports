@@ -5,7 +5,7 @@ from datetime import date
 from decimal import Decimal
 
 import ledger_fixtures as fake
-from luiza_reports.ledger.events import Events
+from luiza_reports.ledger.events import Events, Exchange
 from luiza_reports.ledger.model import build_ledger
 from luiza_reports.market.cotahist import Quote
 from luiza_reports.metrics.returns import (
@@ -69,6 +69,17 @@ class PortfolioTest(unittest.TestCase):
         later = book.value_at(date(2029, 2, 20))
         self.assertEqual({(e.ticker, e.reason) for e in later.excluded}, {("AAA3", NO_PRICE), ("BBB3", NO_RECENT_PRICE)})
         self.assertEqual(later.total, 0)
+
+    def test_a_ticker_received_in_an_exchange_is_valued_with_its_own_close(self):
+        ledger = build_ledger([buy("OLD3", 3, date(2029, 1, 2))])
+        events = Events(exchanges=[Exchange("OLD3", "NEW3", date(2029, 1, 8), D("1.5"))])
+        closes = {"OLD3": {date(2029, 1, 5): D(10)}, "NEW3": {date(2029, 1, 8): D(7)}}
+        accrual = Accrual({date(2029, 1, 2): D("0.05")}, {})
+        book = Portfolio(ledger.transactions, events, Prices(closes), Bonds(), accrual)
+        self.assertEqual(book.value_at(date(2029, 1, 5)).total, D(30))
+        snapshot = book.value_at(date(2029, 1, 8))
+        self.assertEqual([(p.ticker, p.category, p.value) for p in snapshot.positions], [("NEW3", "RV-Ações", D(28))])
+        self.assertEqual(snapshot.excluded, [])
 
     def test_oversold_is_left_out(self):
         rows = [buy("AAA3", 1, date(2029, 1, 2)), fake.row("AAA3", -3, 10, -30, operation="Venda", day=date(2029, 1, 3))]

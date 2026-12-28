@@ -31,5 +31,11 @@
     {"ticker": "SLCE3", "ex_date": "2026-01-02", "percent": "12.5", "source": "https://sistemaswebb3-listados.b3.com.br/listedCompaniesProxy/CompanyCall/GetListedSupplementCompany/eyJpc3N1aW5nQ29tcGFueSI6IlNMQ0UiLCJsYW5ndWFnZSI6InB0LWJyIn0="},
     {"ticker": "TRIS3", "ex_date": "2025-12-15", "percent": "30.007897757", "source": "https://sistemaswebb3-listados.b3.com.br/listedCompaniesProxy/CompanyCall/GetListedSupplementCompany/eyJpc3N1aW5nQ29tcGFueSI6IlRSSVMiLCJsYW5ndWFnZSI6InB0LWJyIn0="},
     {"ticker": "VBBR3", "ex_date": "2025-11-26", "percent": "7.11023515914", "source": "https://sistemaswebb3-listados.b3.com.br/listedCompaniesProxy/CompanyCall/GetListedSupplementCompany/eyJpc3N1aW5nQ29tcGFueSI6IlZCQlIiLCJsYW5ndWFnZSI6InB0LWJyIn0="}
+  ],
+  "exchanges": [
+    {"ticker": "CESP6", "new_ticker": "AURE3", "ex_date": "2022-03-29", "ratio": "1.544114302635", "source": "https://ri.aurenenergia.com.br/"},
+    {"ticker": "ENAT3", "new_ticker": "RRRP3", "ex_date": "2024-08-05", "ratio": "0.805013", "source": "https://ri.bravaenergia.com/"},
+    {"ticker": "CPLE6", "new_ticker": "CPLE5", "ex_date": "2025-11-11", "ratio": "1", "source": "https://ri.copel.com/"},
+    {"ticker": "CPLE5", "new_ticker": "CPLE3", "ex_date": "2025-12-23", "ratio": "1", "source": "https://ri.copel.com/"}
   ]
 }

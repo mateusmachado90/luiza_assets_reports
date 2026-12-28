@@ -5,17 +5,18 @@ from datetime import date
 from decimal import Decimal
 
 import ledger_fixtures as fake
-from luiza_reports.ledger.events import Bonus, Events, Split
+from luiza_reports.ledger.events import Bonus, Events, Exchange, Split
 from luiza_reports.ledger.model import build_ledger
 from luiza_reports.ledger.quantities import build_holdings
 
 D1, D2, D3, D4 = date(2029, 1, 2), date(2029, 2, 1), date(2029, 3, 1), date(2029, 4, 2)  # Business days.
 
 
-def holdings(rows, splits=(), bonuses=()):
+def holdings(rows, splits=(), bonuses=(), exchanges=()):
     ledger = build_ledger(rows)
     assert not ledger.findings, ledger.findings
-    return build_holdings(ledger.transactions, Events(splits=list(splits), bonuses=list(bonuses)))
+    events = Events(splits=list(splits), bonuses=list(bonuses), exchanges=list(exchanges))
+    return build_holdings(ledger.transactions, events)
 
 
 def buy(quantity, day, ticker="TEST3"):
@@ -107,6 +108,43 @@ class UnitsTest(unittest.TestCase):
     def test_rows_of_one_day_keep_the_ledger_order(self):
         held = holdings([buy(10, D1), sell(4, D1), buy(1, D1)])
         self.assertEqual(self.units(held, D1), 7)
+
+
+class ExchangeTest(unittest.TestCase):
+    def test_units_move_to_the_new_ticker_whole_units_only(self):
+        # 3 units at 1.5 are 4.5: the 0.5 is sold by the broker and paid in cash.
+        held = holdings([buy(3, D1, "OLDX3")], exchanges=[Exchange("OLDX3", "NEWX3", D2, Decimal("1.5"))])
+        self.assertEqual(held.all_units(D1), {"OLDX3": 3})
+        self.assertEqual(held.all_units(D2), {"NEWX3": 4})
+        self.assertEqual(held.origin("NEWX3"), "OLDX3")
+        self.assertEqual(held.origin("OLDX3"), "OLDX3")
+
+    def test_received_units_join_the_ones_bought(self):
+        rows = [buy(3, D1, "OLDX3"), buy(2, D3, "NEWX3")]
+        held = holdings(rows, exchanges=[Exchange("OLDX3", "NEWX3", D2, Decimal("1.5"))])
+        self.assertEqual([held.units("NEWX3", d) for d in (D1, D2, D3)], [0, 4, 6])
+
+    def test_an_entitlement_below_one_unit_closes_the_position(self):
+        held = holdings([buy(1, D1, "OLDX3")], exchanges=[Exchange("OLDX3", "NEWX3", D2, Decimal("0.8"))])
+        self.assertEqual(held.all_units(D2), {})
+        self.assertNotIn("NEWX3", held.timelines)
+
+    def test_conversions_chain_and_keep_the_first_ticker_as_origin(self):
+        exchanges = [Exchange("AAAA6", "AAAA5", D2, Decimal(1)), Exchange("AAAA5", "AAAA3", D3, Decimal(1))]
+        held = holdings([buy(14, D1, "AAAA6")], exchanges=exchanges)
+        self.assertEqual([held.all_units(d) for d in (D1, D2, D3)], [{"AAAA6": 14}, {"AAAA5": 14}, {"AAAA3": 14}])
+        self.assertEqual(held.origin("AAAA3"), "AAAA6")
+
+    def test_events_before_the_exchange_count_and_later_ones_apply_to_the_new_ticker(self):
+        bonuses = [Bonus("OLDX3", D2, Decimal("10")), Bonus("NEWX3", D4, Decimal("50"))]
+        held = holdings([buy(10, D1, "OLDX3")], bonuses=bonuses, exchanges=[Exchange("OLDX3", "NEWX3", D3, Decimal(2))])
+        self.assertEqual([held.units("NEWX3", d) for d in (D2, D3, D4)], [0, 22, 33])
+
+    def test_an_exchange_of_a_ticker_never_held_or_oversold_changes_nothing(self):
+        ledger = build_ledger([buy(2, D1, "OLDX3"), sell(5, D2, "OLDX3")])
+        events = Events(exchanges=[Exchange("OLDX3", "NEWX3", D3, Decimal(2)), Exchange("NONE3", "NEWX3", D3, Decimal(2))])
+        held = build_holdings(ledger.transactions, events)
+        self.assertEqual(held.all_units(D3), {"OLDX3": -3})
 
 
 if __name__ == "__main__":

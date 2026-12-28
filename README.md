@@ -277,7 +277,7 @@ quota price had a median error of 0.05%. Exit status: 0 nothing to report, 1 war
 
 ### Corporate events and quantities
 
-Renames, splits and bonus shares are public market data, kept in this repo in
+Renames, splits, bonus shares and exchanges are public market data, kept in this repo in
 `config/corporate_events.json` with a source link per entry (issue #36 may move them to a tab
 of the sheet). Tickers are as in the ledger, after renames:
 
@@ -289,6 +289,9 @@ of the sheet). Tickers are as in the ledger, after renames:
   ],
   "bonuses": [
     {"ticker": "NEWX3", "ex_date": "2029-05-02", "percent": "12.5", "source": "link"}
+  ],
+  "exchanges": [
+    {"ticker": "MERG3", "new_ticker": "BUYR3", "ex_date": "2029-06-03", "ratio": "1.544", "source": "link"}
   ]
 }
 ```
@@ -301,11 +304,19 @@ of the sheet). Tickers are as in the ledger, after renames:
   required, because the answer changes the quantities. The trading notes show which: a
   ledger quantity that is a multiple of the note's is adjusted.
 - `bonuses`: bonus shares, with `percent` as text. The ledger never has them.
+- `exchanges`: mergers and share conversions (issue #2), where each unit of `ticker` became
+  `ratio` units (text) of `new_ticker`, a different asset with its own quotes. Unlike a rename,
+  the ledger keeps the old ticker for the trades before `ex_date`, the first day the units are
+  held as the new ticker. A conversion in steps (PN to PNC to ON) is one entry per step. The
+  ledger never has the exchange, nor the cash of the fraction or of redeemed shares.
 
 `ledger/quantities.py` rebuilds the units held on any date from the ledger and these events,
 in the units B3 quoted that day, which is what the unadjusted COTAHIST prices need. It undoes
 the splits written into the ledger, then replays the events in order. A bonus or a reverse
-split keeps whole units only, because the broker pays the fraction in cash. The whole bonus
+split keeps whole units only, because the broker pays the fraction in cash. So does an
+exchange, which moves the units to the new ticker: an entitlement below one unit closes the
+position. A ticker received in an exchange has the category and class of the one it came from,
+unless the ledger has its own rows. The whole bonus
 shares stay in the position. The cash of the fraction is treated like a dividend: it isn't
 tracked, and when you reinvest it, it shows up as a purchase in the ledger. An event applies from its ex date, before that day's trades.
 
