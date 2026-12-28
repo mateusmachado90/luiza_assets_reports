@@ -22,7 +22,10 @@ logging.getLogger("pdfminer").setLevel(logging.CRITICAL)
 
 # Text that identifies each layout, most specific first.
 LAYOUTS = (
+    # Nubank renamed the fund statement. The title depends on when the PDF was issued, not on
+    # the month it covers, so a folder can hold both. The content is the same.
     (("Extrato de Fundos",), parse_fund_statement),
+    (("Extrato de Movimentações de Fundos",), parse_fund_statement),
     (("Nota de Negociação de Fundos de",), parse_fund_note),
     (("Nota de negociação de títulos", "XP Investimentos"), parse_xp_cdb),
     (("Públicos e Privados", "Nota de Local Emissor"), parse_nu_cdb),

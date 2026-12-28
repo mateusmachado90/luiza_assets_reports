@@ -149,6 +149,13 @@ class FundTest(unittest.TestCase):
         self.assertEqual(read[0].symbol, "FUNDO TESTE REF DI")
         self.assertEqual(read[1].quantity, 5)
 
+    def test_statement_with_the_newer_title(self):
+        def read(statement):
+            return [(t.day, t.side, t.quantity, t.gross, t.net, t.symbol) for t in trades(statement)]
+
+        newer = fake.statement(title="Extrato de Movimentações de Fundos")
+        self.assertEqual(read(newer), read(fake.statement()))
+
     def test_unknown_movement_is_not_skipped(self):
         line = "02/01/2029 Transferência R$ 20,00 R$ 0,00 R$ 0,00 R$ 20,00 10.00000"
         with self.assertRaisesRegex(ParseError, "not understood"):
