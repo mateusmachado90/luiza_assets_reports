@@ -11,8 +11,8 @@ and must be labeled that way. Nothing is corrected: what can't be valued is list
   With no statement, every deposit and withdrawal does. A statement row has the interest up to the
   business day before (notes/caixinha.py), so it is taken as is on its own day, a day of interest behind.
 - **Nu Reserva** (`RF-Fundo-DI`): the quotas held, times the last quota price in the ledger,
-  grown by the CDI since that price. Come-cotas isn't in the ledger (issue #24), so the quotas
-  can be overstated.
+  grown by the CDI since that price. The quotas are right only if every come-cotas is in the
+  ledger (issue #24), as a Venda with total 0 (README, "Fund come-cotas and statements").
 """
 
 from dataclasses import dataclass, field

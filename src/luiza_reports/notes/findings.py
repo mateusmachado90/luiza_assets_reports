@@ -22,8 +22,9 @@ BAD_SUBSCRIPTION = "Subscription with unexpected values"
 CAIXINHA_MISSING = "In the Caixinha statement, missing in the ledger"
 CAIXINHA_DIFFERS = "Differs from the Caixinha statement"
 CAIXINHA_NO_MOVEMENT = "In the ledger, no movement in the Caixinha statement"
+FUND_BALANCE = "Fund quotas differ from the statement balance"
 ALERTS = (MISSING, DIFFERS, AMBIGUOUS, INVALID, SUB_CENT, NO_NOTE, BAD_SUBSCRIPTION,
-          CAIXINHA_MISSING, CAIXINHA_DIFFERS, CAIXINHA_NO_MOVEMENT)  # fmt: skip
+          CAIXINHA_MISSING, CAIXINHA_DIFFERS, CAIXINHA_NO_MOVEMENT, FUND_BALANCE)  # fmt: skip
 
 
 @dataclass
@@ -46,7 +47,7 @@ def describe_trade(trade):
 
 
 def describe_row(row):
-    side = "buy" if row.side > 0 else "sell"
+    side = "come-cotas" if row.side == WITHHOLDING else "buy" if row.side > 0 else "sell"
     return f"{row.day} {side} {row.ticker}: quantity {plain(row.quantity)}, total {plain(row.total)}"
 
 

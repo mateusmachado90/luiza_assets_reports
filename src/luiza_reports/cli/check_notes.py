@@ -24,6 +24,7 @@ from luiza_reports.notes.caixinha_check import check_caixinha
 from luiza_reports.notes.config import apply_acknowledgements, assign_ids, config_path, load_config
 from luiza_reports.notes.files import NotesError, prefetched
 from luiza_reports.notes.findings import ALERTS, build_findings
+from luiza_reports.notes.fund_balance import check_fund_balances
 from luiza_reports.notes.ledger import read_ledger
 from luiza_reports.notes.matching import match_all
 from luiza_reports.notes.parsers import scan_files
@@ -69,6 +70,7 @@ def run(args):
     ledger = read_ledger(read_sheet(url))
     result = match_all(scan.notes, ledger.rows, config.renames)
     findings = build_findings(ledger, result, config.renames, scan.notes, config.split_factor)
+    findings += check_fund_balances(scan.notes, ledger.rows)
     if scan.balances:
         found, compared = check_caixinha(scan.balances, ledger.caixinha)
         findings += found

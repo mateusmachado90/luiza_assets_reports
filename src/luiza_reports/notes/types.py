@@ -39,6 +39,8 @@ class Note:
     settlement: Decimal = Decimal(0)
     exchange: Decimal = Decimal(0)  # Emolumentos and asset transfer fee.
     net: Decimal | None = None  # Signed like the ledger: positive is money invested.
+    # Fund statements: (fund, last day of the period, balance in reais on that day), per fund.
+    balances: list[tuple[str, date, Decimal]] = field(default_factory=list)
 
 
 @dataclass

@@ -7,7 +7,7 @@ from datetime import date
 from decimal import Decimal
 
 from luiza_reports.ledger.categories import DI_FUND, RDB
-from luiza_reports.notes.types import BUY, CDB, EQUITY, FUND, SELL, TREASURY
+from luiza_reports.notes.types import BUY, CDB, EQUITY, FUND, SELL, TREASURY, WITHHOLDING
 
 OPERATIONS = {
     "Compra": (BUY, False), "Venda": (SELL, False),
@@ -17,6 +17,9 @@ CASH_BOX = "caixinha"  # Caixinha (RF-RDB) has no notes, only a statement: notes
 # The owner writes this word in "Descrição" for units bought in a public offer
 # (subscrição, or sobras de subscrição). Brokers issue no trading note for them.
 SUBSCRIPTION = "SUBSCRICAO"
+# And this for the quotas a fund takes to pay income tax: a Venda of RF-Fundo-DI, with the
+# quotas in Qtde, the tax in IRRF and 0 in Preço total, as no cash is received (issue #24).
+COME_COTAS = "COME COTAS"
 
 
 @dataclass(eq=False)
@@ -46,6 +49,10 @@ class LedgerRow:
     @property
     def subscription(self):
         return SUBSCRIPTION in words(self.description)
+
+
+def is_come_cotas(description):
+    return f" {COME_COTAS} " in f" {' '.join(words(description or ''))} "
 
 
 @dataclass(frozen=True)
@@ -98,8 +105,11 @@ def read_ledger(rows):
         if any(wrong.values()):
             ledger.invalid.append((number, row["Data"], next(c for c in wrong if wrong[c])))
             continue
+        side = operation[0]
+        if kind == FUND and side == SELL and is_come_cotas(row["Descrição"]):
+            side = WITHHOLDING
         ledger.rows.append(LedgerRow(
-            number, row["Data"], kind, operation[0], ticker, operation[1],
+            number, row["Data"], kind, side, ticker, operation[1],
             row["Qtde"], row["Preço por cota"],
             row["Taxa liquidação"] or Decimal(0), row["Taxa emolumentos"] or Decimal(0),
             row["Preço total"], row["IRRF"] or Decimal(0), row["Descrição"] or "",

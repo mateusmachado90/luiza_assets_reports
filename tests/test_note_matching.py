@@ -60,6 +60,32 @@ class BothDirectionsTest(unittest.TestCase):
         self.assertEqual(check([taken], []), [(MISSING, (), ("come-cotas",))])
 
 
+COME_COTAS = trade(quantity="0.5", gross=1, side=WITHHOLDING, tax=Decimal(1), **FUND_TRADE)
+
+
+def come_cotas_row(quantity="-0.5", total=0, tax=1, description="Come-cotas"):
+    return row(quantity=quantity, total=total, tax=tax, operation="Venda", description=description,
+               **FUND_ROW)
+
+
+class ComeCotasTest(unittest.TestCase):
+    def test_row_with_the_statement_values(self):
+        self.assertEqual(check([COME_COTAS], [come_cotas_row()]), [])
+        self.assertEqual(check([COME_COTAS], [come_cotas_row(description="come cotas de maio")]), [])
+
+    def test_wrong_quotas_or_tax(self):
+        found = check([COME_COTAS], [come_cotas_row(quantity="-0.6")])
+        self.assertEqual(found, [(DIFFERS, (2,), ("Qtde", "Preço por cota"))])
+        self.assertEqual(check([COME_COTAS], [come_cotas_row(tax="1.10")]), [(DIFFERS, (2,), ("IRRF",))])
+
+    def test_come_cotas_receives_no_cash(self):
+        self.assertEqual(check([COME_COTAS], [come_cotas_row(total=-1)]), [(DIFFERS, (2,), ("Preço total",))])
+
+    def test_without_the_word_it_is_a_sale(self):
+        found = check([COME_COTAS], [come_cotas_row(description=None)])
+        self.assertEqual(found, [(MISSING, (), ("come-cotas",)), (NO_NOTE, (2,), ())])
+
+
 class EquityTest(unittest.TestCase):
     def test_partial_fills(self):
         fills = [trade(quantity=1, gross="10.00"), trade(quantity=1, gross="10.02")]
