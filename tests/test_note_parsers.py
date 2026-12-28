@@ -161,6 +161,16 @@ class FundTest(unittest.TestCase):
         with self.assertRaisesRegex(ParseError, "not understood"):
             trades(fake.statement(line))
 
+    def test_come_cotas_is_all_tax(self):
+        come_cotas = trades(fake.statement())[2]
+        self.assertEqual((come_cotas.gross, come_cotas.tax), (Decimal("1.00"), Decimal("1.00")))
+
+    def test_statement_balance(self):
+        [note] = parse_pages([fake.statement()], "x.pdf")
+        self.assertEqual(note.balances, [("FUNDO TESTE REF DI", date(2029, 1, 31), Decimal("9.00"))])
+        closed = fake.statement().replace(" Saldo no final do período: R$ 9,00", "")
+        self.assertEqual(parse_pages([closed], "x.pdf")[0].balances, [])
+
 
 class ScanTest(unittest.TestCase):
     def test_real_pdf_with_text_drawn_twice(self):

@@ -261,8 +261,8 @@ replace the estimate on the days they cover (see "Caixinha statements").
   statement, that balance and the ledger's later movements grow at the CDI percent in its name. With
   no statement, every deposit and withdrawal does.
 - **Nu Reserva** (`RF-Fundo-DI`): the quotas held times the last quota price in the ledger,
-  grown by the CDI since then. Come-cotas isn't in the ledger (issue #24), so the quotas can
-  be overstated.
+  grown by the CDI since then. The quotas are right only if every come-cotas is in the ledger
+  (see "Fund come-cotas and statements").
 - The IPCA of a month comes out after it ends. A month without it uses the last published
   one, and the position is counted as estimated with an IPCA still to be published.
 
@@ -413,6 +413,27 @@ It is listed as a subscription, and it alerts only if it doesn't look like a
 primary offer: a purchase of a whole, positive number of units, with no B3
 fees, and a total equal to quantity × price + fees + IRRF. If a note is found
 for it, it is checked against the note as usual.
+
+### Fund come-cotas and statements
+
+Twice a year, in May and November, a fund takes quotas to pay income tax (come-cotas). No cash
+is received, so record it as a `Venda` of the fund (`RF-Fundo-DI`) with:
+
+- `Qtde`: the quotas taken, negative like any sale.
+- `Preço por cota`: the tax divided by the quotas, which is the quota price that day.
+- `Preço total`: `0`. `IRRF`: the tax.
+- `Descrição`: `come-cotas` (any case, with a hyphen or a space).
+
+`check-notes` compares such a row with the come-cotas line of the fund statement: day, quotas
+and tax. Without the word, the row is taken as an ordinary sale, and neither side is matched.
+
+Fund statements also print the balance at the end of the month. `check-notes` compares it with
+the ledger's quotas on that day times the quota price, which it estimates from the fund's own
+movements around that day. A missing or wrong row shifts the difference from its month on, so
+only the month where it changes is reported. A difference found at the first statement comes from
+before it. The estimate is only good to about 0.2%, so this finds missing movements, like a
+come-cotas, and not small typos, which the row checks find. A month with no movements on either
+side can't be priced, and isn't compared, unless its balance is zero.
 
 Renames and splits are in `config/corporate_events.json` (see "Corporate events and quantities"). When a ledger
 quantity is a whole multiple of the note's, as when the ledger was adjusted for later splits (`ledger_adjusted`), the

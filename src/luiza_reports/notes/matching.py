@@ -171,6 +171,8 @@ def same_quantity(trade, row):
 
 
 def same_amount(trade, row):
+    if row.side == WITHHOLDING:  # Come-cotas moves no cash: its amount is the tax, in IRRF.
+        return abs(row.tax - trade.gross) < CENT
     return row.total is not None and abs(abs(row.total) - trade.net) < CENT
 
 

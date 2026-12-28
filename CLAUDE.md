@@ -29,6 +29,8 @@ then the issue you're working on. Each issue lists its context and dependencies.
   already visible as purchases.
 - FII subscriptions have no trading note. The owner marks them with
   `subscrição` in `Descrição`.
+- Fund come-cotas is a `Venda` of `RF-Fundo-DI` with total 0 and the tax in `IRRF`, marked
+  `come-cotas` in `Descrição` (#24). `check-notes` compares it with the fund statement.
 
 ## Visual style
 
