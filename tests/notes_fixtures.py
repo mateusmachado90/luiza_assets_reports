@@ -113,14 +113,14 @@ def fund_note(operation="APLICAÇÃO", tax="0,00", net="20,00"):
     ])
 
 
-def statement(*lines):
+def statement(*lines, title="Extrato de Fundos"):
     lines = lines or (
         "02/01/2029 Compra por aplicação R$ 20,00 R$ 0,00 R$ 0,00 R$ 20,00 10.00000",
         "10/01/2029 Resgate R$ 10,00 R$ 0,00 R$ 0,50 R$ 9,50 5.00000000",
         "31/01/2029 Come cotas R$ 1,00 R$ 0,00 R$ 0,00 R$ 1,00 0.50000",
     )
     return "\n".join([
-        "Extrato de Fundos Período: JAN 2029",
+        f"{title} Período: JAN 2029",
         "Classe: FUNDO TESTE REF DI CNPJ: 00.000.000/0001-00",
         "Transações concluídas Saldo no final do período: R$ 9,00",
         *lines,
