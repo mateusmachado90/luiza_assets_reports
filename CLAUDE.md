@@ -118,7 +118,8 @@ have the owner's CPF and account in the header, which is never kept. `sources/no
 compares both directions and only alerts. Keep names and values out of its
 terminal output: they belong in the private report, in the git-ignored
 `output/` folder with everything else the tool generates. Ticker renames,
-splits and bonus shares are public market data, tracked in `config/corporate_events.json`
+splits, bonus shares and exchanges (mergers and conversions, where the ledger keeps the old ticker, #2)
+are public market data, tracked in `config/corporate_events.json`
 with a source per entry (`ledger/events.py`). `ledger/quantities.py` rebuilds the units held
 on a date from them, and `check-events` finds B3 events the file lacks. Each split says
 whether the ledger was `ledger_adjusted` for it. Excluded files and acknowledged findings go in the private

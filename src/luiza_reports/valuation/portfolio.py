@@ -65,6 +65,8 @@ class Portfolio:
         self.info = {}  # ticker -> (category, class), from the first row of each ticker.
         for ticker, position in positions(transactions).items():
             self.info[ticker] = (position.category, position.classe)
+        for ticker in self.holdings.timelines:  # Received in an exchange: as the ticker it came from.
+            self.info.setdefault(ticker, self.info[self.holdings.origin(ticker)])
 
     def value_at(self, day):
         snapshot = Snapshot(day)

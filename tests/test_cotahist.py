@@ -13,7 +13,7 @@ import requests
 
 import ledger_fixtures as fake
 from luiza_reports.cli import check_prices as check_prices
-from luiza_reports.ledger.events import Events, Split
+from luiza_reports.ledger.events import Events, Exchange, Split
 from luiza_reports.ledger.validation import validate
 from luiza_reports.market import cotahist
 from luiza_reports.market.cotahist import PriceBook, Quote, Year, download, load_year, parse_cotahist, stale
@@ -267,6 +267,13 @@ class CheckTest(unittest.TestCase):
         prices = book({"HELD3": {(1, 2): "10"}, "GONE3": {(1, 2): "10"}})
         held = check_prices.check(self.ledger(), prices, date(2029, 2, 1), events)[0]
         self.assertEqual(set(held), {"GONE3"})
+
+    def test_an_exchange_moves_the_check_to_the_new_ticker(self):
+        events = Events(exchanges=[Exchange("HELD3", "NEWX3", date(2029, 1, 20), Decimal(2), "")])
+        prices = book({"NEWX3": {(1, 30): "5"}, "GONE3": {(1, 30): "10"}})
+        held, missing, old, _ = check_prices.check(self.ledger(), prices, date(2029, 2, 1), events)
+        self.assertEqual(held, {"NEWX3": "RV-Ações", "GONE3": "RV-Ações"})  # The category of HELD3.
+        self.assertEqual((missing, old), ([], []))
 
     def test_terminal_summary_has_no_tickers(self):
         prices = book({"HELD3": {(1, 2): "10"}})

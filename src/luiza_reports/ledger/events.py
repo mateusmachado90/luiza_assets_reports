@@ -1,4 +1,4 @@
-"""Corporate events that change quantities or tickers: renames, splits and bonus shares.
+"""Corporate events that change quantities or tickers: renames, splits, bonus shares and exchanges.
 
 They are public market data, tracked in config/corporate_events.json with a source per entry.
 Tickers are as in the ledger, after renames. B3 quotes (COTAHIST) are not adjusted for any of
@@ -14,9 +14,10 @@ from pathlib import Path
 from luiza_reports.paths import REPO
 
 EVENTS_PATH = REPO / "config" / "corporate_events.json"
-FILE_KEYS = {"renames", "splits", "bonuses"}
+FILE_KEYS = {"renames", "splits", "bonuses", "exchanges"}
 SPLIT_KEYS = {"ticker", "ex_date", "old", "new", "ledger_adjusted"}  # Plus an optional "source".
 BONUS_KEYS = {"ticker", "ex_date", "percent", "source"}
+EXCHANGE_KEYS = {"ticker", "new_ticker", "ex_date", "ratio", "source"}
 
 
 class EventsError(ValueError):
@@ -54,11 +55,30 @@ class Bonus:
     source: str = ""
 
 
+@dataclass(frozen=True)
+class Exchange:
+    """A merger or a share conversion: each unit of `ticker` became `ratio` units of `new_ticker`.
+
+    Unlike a rename, both tickers are different assets with their own quotes (issue #2), so the
+    ledger keeps the old ticker for the trades before ex_date. Whole units only: the broker
+    sells the fraction and pays it in cash, and any cash part of the deal (redeemable shares) is
+    paid too. That cash is treated like a dividend, as with bonus shares: not tracked, and
+    visible as a purchase when it's reinvested. The ledger never reflects the exchange itself.
+    """
+
+    ticker: str
+    new_ticker: str
+    ex_date: date  # First day the units are held as new_ticker.
+    ratio: Decimal  # New units per old unit.
+    source: str = ""
+
+
 @dataclass
 class Events:
     renames: dict[str, str] = field(default_factory=dict)  # Ticker in the notes: in the ledger.
     splits: list[Split] = field(default_factory=list)
     bonuses: list[Bonus] = field(default_factory=list)
+    exchanges: list[Exchange] = field(default_factory=list)
 
 
 def parse_split(item):
@@ -89,6 +109,23 @@ def parse_bonus(item):
     return Bonus(ticker.upper(), ex_date, value, source) if ex_date and value.is_finite() and value > 0 else None
 
 
+def parse_exchange(item):
+    """Return an Exchange, or None if the entry is invalid. The ratio is text, never a float."""
+    if not isinstance(item, dict) or item.keys() != EXCHANGE_KEYS:
+        return None
+    ticker, new_ticker, ratio, source = item["ticker"], item["new_ticker"], item["ratio"], item["source"]
+    if not all(isinstance(v, str) for v in (ticker, new_ticker, ratio, source)) or ticker.upper() == new_ticker.upper():
+        return None
+    try:
+        value = Decimal(ratio)
+    except InvalidOperation:
+        return None
+    ex_date = parse_day(item["ex_date"])
+    if not (ex_date and value.is_finite() and value > 0):
+        return None
+    return Exchange(ticker.upper(), new_ticker.upper(), ex_date, value, source)
+
+
 def parse_day(text):
     try:
         return date.fromisoformat(text)
@@ -102,12 +139,16 @@ def parse_events(data):
         raise EventsError("config/corporate_events.json has an invalid format. See README.md.")
     renames = data.get("renames", {})
     splits, bonuses = data.get("splits", []), data.get("bonuses", [])
+    exchanges = data.get("exchanges", [])
     if not (isinstance(renames, dict) and all(isinstance(v, str) for v in renames.values())
-            and isinstance(splits, list) and isinstance(bonuses, list)):  # fmt: skip
+            and isinstance(splits, list) and isinstance(bonuses, list) and isinstance(exchanges, list)):  # fmt: skip
         raise EventsError("config/corporate_events.json has an invalid format. See README.md.")
-    events = Events(renames, [parse_split(item) for item in splits], [parse_bonus(item) for item in bonuses])
+    events = Events(renames, [parse_split(item) for item in splits], [parse_bonus(item) for item in bonuses],
+                    [parse_exchange(item) for item in exchanges])
     if None in events.splits or None in events.bonuses:
         raise EventsError("config/corporate_events.json has an invalid split or bonus entry. See README.md.")
+    if None in events.exchanges:
+        raise EventsError("config/corporate_events.json has an invalid exchange entry. See README.md.")
     return events
 
 
