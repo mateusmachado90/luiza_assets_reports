@@ -41,7 +41,7 @@ from luiza_reports.notes.caixinha import coverage_text
 from luiza_reports.notes.files import NotesError
 from luiza_reports.notes.report import report_destination, write_private
 from luiza_reports.paths import OUTPUT
-from luiza_reports.report.charts import allocation_pie, returns_line
+from luiza_reports.report.charts import SERIES, allocation_pie, returns_line
 from luiza_reports.report.format import long_date
 from luiza_reports.report.render import RenderError
 from luiza_reports.settings import setting
@@ -52,7 +52,7 @@ from luiza_reports.valuation.caixinha import interest_lines
 from luiza_reports.valuation.portfolio import Portfolio
 
 OK, LEFT_OUT, FAILED = 0, 1, 2
-MAX_SLICES = 6  # The palette has six colors: the smallest groups share the last slice.
+MAX_SLICES = len(SERIES)  # One color per slice: past that, the smallest groups share the last slice.
 INSTRUMENT_GROUPS = {  # Used until every ticker has a Classe in the sheet.
     "RV-Ações": "Ações", "RV-BDR": "Ações", "RV-FII": "FIIs", "RV-FI-Infra": "FIIs", "RV-ETF": "ETFs",
     "RF-CDB": "Renda fixa", "RF-NTN-B": "Renda fixa", "RF-LTN": "Renda fixa", "RF-RDB": "Renda fixa",
@@ -62,17 +62,22 @@ OTHERS = "Outros"
 
 
 def group_values(snapshot):
-    """({group: value}, how): by Classe when every position has one, else by instrument."""
+    """(slices, how, others): by Classe when every position has one, else by instrument.
+
+    Every group has its own slice while the palette has colors for them. Past that, the smallest
+    share the last slice, and `others` lists them.
+    """
     by_class = all(p.classe for p in snapshot.positions)
     groups = {}
     for p in snapshot.positions:
         name = p.classe if by_class else INSTRUMENT_GROUPS[p.category]
         groups[name] = groups.get(name, Decimal(0)) + p.value
     ranked = sorted(groups.items(), key=lambda item: -item[1])
+    others = []
     if len(ranked) > MAX_SLICES:
-        rest = sum((value for _, value in ranked[MAX_SLICES - 1:]), Decimal(0))
-        ranked = [*ranked[: MAX_SLICES - 1], (OTHERS, rest)]
-    return ranked, "classe" if by_class else "instrumento"
+        others = ranked[MAX_SLICES - 1:]
+        ranked = [*ranked[: MAX_SLICES - 1], (OTHERS, sum((value for _, value in others), Decimal(0)))]
+    return ranked, "classe" if by_class else "instrumento", others
 
 
 def run(args):
@@ -114,7 +119,7 @@ def run(args):
         ("Ibovespa", dates, [0.0, *map(float, ibovespa_returns(ibovespa.values, start, days))]),
         ("IPCA", [start, *ipca_by_day], [0.0, *map(float, ipca_by_day.values())]),
     ]
-    slices, how = group_values(snapshot)
+    slices, how, others = group_values(snapshot)
     left_out = len(snapshot.excluded)
     note = (
         "Valores estimados, antes de impostos: renda fixa calculada pelas condições de cada contrato.\n"
@@ -130,6 +135,7 @@ def run(args):
     lines += [f"- {e.ticker} ({e.category}): {e.reason}" for e in snapshot.excluded]
     lines += ["", "## Estimated with an IPCA not yet published"] + [f"- {t}" for t in sorted(snapshot.estimated_ipca)]
     lines += ["", "## Slices"] + [f"- {name}: R$ {value:.2f}" for name, value in slices]
+    lines += [f"  - {name}: R$ {value:.2f}" for name, value in others]
     lines += ["", f"Return since the start: {cumulative[-1]:.2f}%. With every contribution on the first day of "
               f"its month instead, it differs by {effect:+.2f} percentage points."]
     if balances:

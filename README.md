@@ -503,7 +503,11 @@ The terminal shows counts only.
   how much the result changes if every contribution were on the first day of the month.
 - **Benchmarks**: CDI, Ibovespa (a total return index, so it includes dividends) and IPCA, from the first contribution. The IPCA only
   includes months already published and is never estimated.
-- **Pie**: grouped by `Classe` when every valued position has one, otherwise by instrument.
+- **Pie**: grouped by `Classe` when every valued position has one, otherwise by instrument. Every group
+  has its own slice, however small, up to ten (one color each). Past that, the smallest share `Outros`,
+  and the details file lists them. Large and small slices alternate around the ring, which turns to
+  the start angle where no leader line crosses the ring or another line. With ten slices the labels
+  get smaller.
 
 ## The contribution post
 

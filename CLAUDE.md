@@ -39,7 +39,8 @@ then the issue you're working on. Each issue lists its context and dependencies.
 - The owner doesn't want "AI slop" in the posts: no generated or filler text, no slogans.
 - Icons are SVG files, one each, in `report/icons/`; `uv run preview-icons` draws them all. `Classe` chooses a
   row's icon before the category does (`CLASS_ICONS` in `report/post.py`), so a new class
-  in `config/asset_classes.json` may need an entry there.
+  in `config/asset_classes.json` may need an entry there, and the pie has one color per slice
+  (`SERIES` in `report/charts.py`), so it needs a color when the classes outgrow it.
 - The owner reviews visual changes: show a rendered preview from `output/` before asking
   for a merge. Check that long months still fit the image.
 
