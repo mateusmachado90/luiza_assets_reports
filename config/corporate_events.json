@@ -36,6 +36,7 @@
     {"ticker": "CESP6", "new_ticker": "AURE3", "ex_date": "2022-03-29", "ratio": "1.544114302635", "source": "https://ri.aurenenergia.com.br/"},
     {"ticker": "ENAT3", "new_ticker": "RRRP3", "ex_date": "2024-08-05", "ratio": "0.805013", "source": "https://ri.bravaenergia.com/"},
     {"ticker": "CPLE6", "new_ticker": "CPLE5", "ex_date": "2025-11-11", "ratio": "1", "source": "https://ri.copel.com/"},
-    {"ticker": "CPLE5", "new_ticker": "CPLE3", "ex_date": "2025-12-23", "ratio": "1", "source": "https://ri.copel.com/"}
+    {"ticker": "CPLE5", "new_ticker": "CPLE3", "ex_date": "2025-12-23", "ratio": "1", "source": "https://ri.copel.com/"},
+    {"ticker": "BPAN4", "new_ticker": "BPAC11", "ex_date": "2026-01-26", "ratio": "0.2157", "source": "https://www.btgpactual.com/"}
   ]
 }
