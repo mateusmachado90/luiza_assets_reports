@@ -38,19 +38,22 @@ from luiza_reports.valuation.fixed_income import value_fixed_income
 OK, WARNINGS, FAILED = 0, 1, 2
 
 
-def run(args):
+def run(args, rows=None, statements=None):
+    """rows: the sheet's rows, and statements: (balances, why there are none) from check-notes, both
+    already read by monthly-post. None reads them again.
+    """
     url = setting("LUIZA_SHEET_URL")
-    if not url:
+    if rows is None and not url:
         raise LedgerError("Set LUIZA_SHEET_URL to the URL of the ledger tab. See README.md.")
     target = report_destination(args.report or OUTPUT / "fixed-income-check.md")
     today = datetime.now(ZoneInfo("America/Sao_Paulo")).date()
-    ledger = validate(read_sheet(url), today)
+    ledger = validate(read_sheet(url) if rows is None else rows, today)
     if ledger.errors:
         raise LedgerError("The ledger has errors. Run check-ledger first.")
     first = ledger.transactions[0].day
     cdi, ipca = load_cdi(first), load_ipca(first.replace(day=1))  # IPCA months are dated their first day.
     accrual = Accrual(cdi.values, ipca.values)
-    balances, no_statement = load_balances()
+    balances, no_statement = statements or load_balances()
     valuation = value_fixed_income(ledger.transactions, accrual, today, balances)
     checks = backtest(ledger.transactions, accrual)
     if balances:

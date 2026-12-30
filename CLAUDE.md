@@ -96,6 +96,9 @@ and listing what it can't price. `ledger/contributions.py` splits each month int
 theme) rendered to PNG by Playwright. `metrics/returns.py` has the time-weighted return (the monthly
 contribution is assumed on the first transaction day of the month) and the CDI, Ibovespa and IPCA
 benchmarks. `report` draws the pie and the return chart (`report/charts.py`) into `output/`.
+`monthly-post` (#74) reads the sheet and the notes folder once, and runs the checks, the report and the
+post in order, passing the rows to each command's `run(args, rows)` (and `check-notes`' statements to
+`report` and `check-fixed-income`). A failed ledger, notes or events check stops it before the images.
 
 Code is the `luiza_reports` package in `src/` (layout in the README): `sources/`,
 `ledger/`, `market/`, `notes/`, `valuation/`, `metrics/`, `report/` and `cli/`.
@@ -139,6 +142,7 @@ uv run check-events                  # B3 splits and bonus shares missing from c
 uv run check-prices                  # B3 prices against the held assets (first run downloads ~100 MB a year)
 uv run report                        # allocation pie and return chart from real data, in output/
 uv run post-contribution             # monthly contribution post
+uv run monthly-post                  # the monthly routine: the checks, then the pie, chart and post
 uv run setup-renderer                # once per machine, only if Chromium lacks system libraries
 LUIZA_LIVE_TEST=1 uv run pytest tests/test_live_sheet.py   # opt-in, real sheet
 LUIZA_LIVE_TEST=1 uv run pytest tests/test_live_drive.py   # opt-in, real notes folder

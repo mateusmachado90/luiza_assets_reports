@@ -36,12 +36,13 @@ def year_month(text):
     return day.year, day.month
 
 
-def run(args):
+def run(args, rows=None):
+    """rows: the sheet's rows, already read by monthly-post. None reads the sheet."""
     url = setting("LUIZA_SHEET_URL")
-    if not url:
+    if rows is None and not url:
         raise LedgerError("Set LUIZA_SHEET_URL to the URL of the ledger tab. See README.md.")
     today = datetime.now(ZoneInfo("America/Sao_Paulo")).date()
-    ledger = validate(read_sheet(url), today)
+    ledger = validate(read_sheet(url) if rows is None else rows, today)
     if ledger.errors:
         raise LedgerError("The ledger has errors. Run check-ledger first.")
     months = split_months(ledger.transactions)
