@@ -1,6 +1,6 @@
 """Checks on the ledger transactions, and the two outputs of the validation.
 
-It reports, and never corrects. Rules from issues #4, #7 and #31. B3 holidays are not
+It reports, and never corrects. Rules from issues #4, #7, #31 and #81. B3 holidays are not
 known, so only weekends count as non-business days.
 """
 
@@ -11,7 +11,7 @@ from decimal import Decimal
 
 from luiza_reports.ledger.categories import RESERVE
 from luiza_reports.ledger.classes import known_classes
-from luiza_reports.ledger.model import SHEET, WARNING, Finding, build_ledger, positions
+from luiza_reports.ledger.model import SHEET, WARNING, Finding, build_ledger, is_fgc, positions
 
 CENT = Decimal("0.01")
 MATURITY = re.compile(r"Venc\.?\s*(\d{2})/(\d{2})/(\d{4})", re.IGNORECASE)
@@ -32,6 +32,7 @@ CODES = {  # Code -> generic description, safe to print. The severity is set whe
     "class-missing": "ticker has no class in any row, and none can be derived",
     "unknown-class": "class is not in config/asset_classes.json",
     "mixed-class": "ticker recorded with more than one class",
+    "fgc-equity": "equity (RV) row mentions FGC, which only covers fixed income",
     "negative-position": "position went below zero",
     "past-maturity": "position still open after the maturity date in the ticker",
 }  # fmt: skip
@@ -40,7 +41,7 @@ CODES = {  # Code -> generic description, safe to print. The severity is set whe
 def validate(rows, today, classes=None):
     """Build the ledger from plain rows and run every check. Returns a Ledger."""
     ledger = build_ledger(rows)
-    for check in (weekends, duplicates, totals, mixed_categories, negative_positions):
+    for check in (weekends, duplicates, totals, mixed_categories, fgc_equity, negative_positions):
         ledger.findings.extend(check(ledger.transactions))
     ledger.findings.extend(past_maturity(ledger.transactions, today))
     ledger.findings.extend(class_findings(ledger.transactions, known_classes() if classes is None else classes))
@@ -96,6 +97,12 @@ def mixed_categories(transactions):
     return [warn("mixed-category", next(iter(kinds.values())), "Categoria",
                  f"{ticker} appears as {', '.join(sorted(kinds))}.")
             for ticker, kinds in categories.items() if len(kinds) > 1]
+
+
+def fgc_equity(transactions):
+    """The mark makes check-notes accept any date, so it must not be on a row by mistake."""
+    return [warn("fgc-equity", t, "Descrição", f"{t.ticker} is {t.category}: '{t.description}'.")
+            for t in transactions if t.category.startswith("RV") and is_fgc(t.description)]
 
 
 def class_findings(transactions, classes):

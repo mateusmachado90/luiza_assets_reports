@@ -7,6 +7,7 @@ warning. Findings carry a generic description, safe for terminals and issues, an
 private detail with names and values, which only goes to the ignored output/ folder.
 """
 
+import re
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
@@ -22,6 +23,13 @@ OPERATIONS = {  # Operation -> (side, day trade). Sales have negative quantity a
 ERROR, WARNING = "error", "warning"
 SHEET, INHERITED, DERIVED = "sheet", "inherited", "derived"  # Where a class came from.
 REQUIRED = ["Data", "Operação", "Ticker", "Preço total"]
+# The owner writes this word in "Descrição" for money paid back by the deposit insurance (FGC) after an
+# issuer fails. The ledger has the day the money arrived, and the note can have any other day (issue #81).
+FGC = re.compile(r"\bFGC\b", re.IGNORECASE)
+
+
+def is_fgc(description):
+    return bool(FGC.search(description or ""))
 
 
 @dataclass(frozen=True)

@@ -161,6 +161,23 @@ class WarningsTest(unittest.TestCase):
         redeemed = open_position + [fake.cdb_row(ticker=cdb, quantity=-50, total=-50, operation="Venda")]
         self.assertEqual(codes(redeemed, date(2029, 6, 1)), [])
 
+    def test_only_fixed_income_can_mention_fgc(self):
+        for category in sorted(CATEGORIES):
+            expected = [("fgc-equity", 2)] if category.startswith("RV") else []
+            for description in ("RESGATE VIA FGC", "pago pelo fgc."):
+                with self.subTest(category=category, description=description):
+                    self.assertEqual(codes([fake.row(category=category, description=description)]), expected)
+        for description in (None, "Compra", "FGCX11"):  # Only the exact word.
+            with self.subTest(description=description):
+                self.assertEqual(codes([fake.row(description=description)]), [])
+
+    def test_fgc_warning_keeps_the_description_private(self):
+        ledger = validate([fake.row("SECRET3", description="FGC privado")], TODAY)
+        self.assertEqual((len(ledger.errors), len(ledger.warnings), len(ledger.transactions)), (0, 1, 1))
+        self.assertNotIn("SECRET3", summary(ledger))
+        self.assertNotIn("privado", summary(ledger))
+        self.assertIn("FGC privado", details(ledger))
+
     def test_every_code_is_described(self):
         raised = {code for code, _ in codes([fake.row(category=None)])}
         self.assertLessEqual(raised, set(CODES))

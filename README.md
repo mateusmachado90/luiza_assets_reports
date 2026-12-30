@@ -174,7 +174,7 @@ counts.
 `ledger/model.py` turns the sheet's rows into typed transactions (`Decimal` money,
 sales negative, blank fees and IRRF as zero) and net positions per ticker. It takes
 plain rows, so it doesn't depend on where they come from. `check-ledger` runs
-the checks of issues #4, #7 and #31. It only reports: **nothing is corrected**, and a
+the checks of issues #4, #7, #31 and #81. It only reports: **nothing is corrected**, and a
 row that can't be used is left out and listed as an error.
 
 - Errors (row left out): blank date, operation, ticker or total; unknown operation or
@@ -185,7 +185,8 @@ row that can't be used is left out and listed as an error.
   a day); dates on weekends (B3 holidays are not known); identical rows; totals that
   differ from quantity × price and fees by more than one cent, or that leave out the
   IRRF; totals with digits below one cent; positions that went below zero; positions
-  still open after the maturity date in the ticker text.
+  still open after the maturity date in the ticker text; `RV-*` rows with the word `FGC` in
+  `Descrição`, because the deposit insurance only covers fixed income.
 - The terminal shows counts, row numbers and column names. Tickers and values go to
   `output/ledger-validation.md`. Exit status: 0 clean, 1 warnings, 2 errors.
 
@@ -425,6 +426,13 @@ It is listed as a subscription, and it alerts only if it doesn't look like a
 primary offer: a purchase of a whole, positive number of units, with no B3
 fees, and a total equal to quantity × price + fees + IRRF. If a note is found
 for it, it is checked against the note as usual.
+
+When an issuer fails and the deposit insurance (FGC) pays the money back, the note can have another date
+than the day the money arrived. Keep the real day in `Data`, and write the word `FGC` in `Descrição` (any
+case). Whatever the asset, `check-notes` then accepts any difference between the two dates, and only lists
+it in the detailed report, as a convention. The other columns are checked as usual. A date typo in such a
+row isn't found, so check the date by hand. FGC only covers fixed income, so `check-ledger` warns about an
+`RV-*` row with the word.
 
 ### Fund come-cotas and statements
 

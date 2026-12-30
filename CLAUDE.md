@@ -31,6 +31,9 @@ then the issue you're working on. Each issue lists its context and dependencies.
   `subscrição` in `Descrição`.
 - Fund come-cotas is a `Venda` of `RF-Fundo-DI` with total 0 and the tax in `IRRF`, marked
   `come-cotas` in `Descrição` (#24). `check-notes` compares it with the fund statement.
+- A payout by the deposit insurance is marked `FGC` in `Descrição` (#81). Its `Data` is the day the money
+  arrived, so `check-notes` accepts any other date in the note. `check-ledger` warns
+  if an `RV-*` row has the mark, because FGC only covers fixed income.
 
 ## Visual style
 
@@ -67,8 +70,8 @@ then the issue you're working on. Each issue lists its context and dependencies.
 account with read-only access (key file in `GOOGLE_APPLICATION_CREDENTIALS`).
 It returns typed rows: dates, `Decimal` numbers, text or `None`.
 `ledger/model.py` turns those rows into typed transactions and net
-positions, and `ledger/validation.py` holds the checks of #4, #7 and
-#31. Validation reports and never corrects: a row that can't be used is left out
+positions, and `ledger/validation.py` holds the checks of #4, #7,
+#31 and #81. Validation reports and never corrects: a row that can't be used is left out
 and listed as an error. `check-ledger` is the command that runs it.
 `Categoria` is the instrument and decides pricing (`ledger/categories.py`; there is no
 cash category: Caixinha is `RF-RDB`, assumed D+0, and Nu Reserva Imediata is `RF-Fundo-DI`). `Classe` is why the asset is

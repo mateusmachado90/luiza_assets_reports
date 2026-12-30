@@ -142,6 +142,51 @@ class EquityTest(unittest.TestCase):
         self.assertEqual(found, [(DIFFERS, (2,), ("Qtde",))])
 
 
+class FgcTest(unittest.TestCase):
+    """Paid back by the deposit insurance: the note's date can be any other (#81)."""
+
+    PAID = cdb(side=SELL, gross=60, net=58, tax=Decimal(2))
+
+    def payout(self, description="RESGATE VIA FGC", **values):
+        sale = dict(operation="Venda", quantity=-50, price="1.2", total=-58, tax=2, day=LATER)
+        return cdb_row(description=description, **(sale | values))
+
+    def test_any_date_is_accepted(self):
+        for day in (LATER, date(2028, 12, 20), date(2027, 1, 4), date(2030, 6, 3)):
+            for description in ("RESGATE VIA FGC", "Pago pelo fgc."):
+                with self.subTest(day=day, description=description):
+                    found = check([self.PAID], [self.payout(description, day=day)])
+                    self.assertEqual(found, [(CONVENTION, (2,), ("Data",))])
+
+    def test_the_same_date_has_nothing_to_report(self):
+        self.assertEqual(check([self.PAID], [self.payout(day=self.PAID.day)]), [])
+
+    def test_any_asset(self):
+        far = date(2030, 6, 3)
+        cases = (
+            (trade(), row(day=far, description="FGC")),
+            (trade(quantity=10, gross=20, **FUND_TRADE),
+             row(quantity=10, day=far, description="FGC", **FUND_ROW)),
+        )  # fmt: skip
+        for note_trade, ledger_row in cases:
+            with self.subTest(kind=note_trade.kind):
+                self.assertEqual(check([note_trade], [ledger_row]), [(CONVENTION, (2,), ("Data",))])
+
+    def test_other_columns_still_alert(self):
+        found = check([self.PAID], [self.payout(tax=1)])
+        self.assertCountEqual(found, [(DIFFERS, (2,), ("IRRF",)), (CONVENTION, (2,), ("Data",))])
+        # With another total too, nothing ties the row to the note.
+        found = check([self.PAID], [self.payout(total=-57)])
+        self.assertCountEqual(found, [(MISSING, (), ()), (NO_NOTE, (2,), ())])
+
+    def test_without_the_word_the_date_alerts(self):
+        for description in (None, "RESGATE", "FGCX"):  # Only the exact word marks it.
+            with self.subTest(description=description):
+                self.assertEqual(check([self.PAID], [self.payout(description)]), [(DIFFERS, (2,), ("Data",))])
+        found = check([self.PAID], [self.payout(None, day=date(2030, 6, 3))])
+        self.assertCountEqual(found, [(MISSING, (), ()), (NO_NOTE, (2,), ())])
+
+
 class SubscriptionTest(unittest.TestCase):
     def fii(self, description="Subscrição FAKE13", **values):
         return row("FAKE11", **{"category": "RV-FII", "description": description, **values})
