@@ -34,6 +34,7 @@ class Group:
         else:
             self.symbol = first.ticker.upper()
             self.size = sum(item.size for item in self.items)
+            self.fgc = all(item.fgc for item in self.items)
 
 
 @dataclass(eq=False)
@@ -94,7 +95,7 @@ def is_multiple(one, other):
 
 
 def near(note, row):
-    return abs((note.day - row.day).days) <= DATE_WINDOW_DAYS
+    return row.fgc or abs((note.day - row.day).days) <= DATE_WINDOW_DAYS
 
 
 def match_equity(trades, rows, renames, result):

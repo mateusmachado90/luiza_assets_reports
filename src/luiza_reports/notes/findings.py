@@ -149,20 +149,24 @@ def is_only_unrounded(trade, row):
 
 
 def compare_common(trade, rows):
-    errors = {}
+    errors, conventions = {}, {}
     if rows[0].day != trade.day:
-        errors["Data"] = f"ledger {rows[0].day}, note {trade.day}"
+        text = f"ledger {rows[0].day}, note {trade.day}"
+        if all(row.fgc for row in rows):
+            conventions["Data"] = f"{text}, accepted because the row is marked FGC"
+        else:
+            errors["Data"] = text
     if rows[0].side != trade.side:
         errors["Operação"] = "buy and sell are swapped"
     if any(row.quantity is not None and row.quantity * row.side < 0 for row in rows):
         errors["Qtde"] = "the sign doesn't follow the operation"
-    return errors
+    return errors, conventions
 
 
 def compare_equity(match, renames, split_factor=no_splits):
     trade, rows = match.trades[0], match.rows
     note, ledger = Group(match.trades), Group(rows)
-    errors, conventions = compare_common(trade, rows), {}
+    errors, conventions = compare_common(trade, rows)
     if not trade.symbol:
         conventions["Ticker"] = f"not checked, the note only prints a name: {trade.description}"
     if trade.symbol and renames.get(trade.symbol, trade.symbol) != ledger.symbol:
@@ -188,7 +192,7 @@ def compare_equity(match, renames, split_factor=no_splits):
 
 def compare_single(match, renames):
     [trade], [row] = match.trades, match.rows
-    errors, conventions = compare_common(trade, [row]), {}
+    errors, conventions = compare_common(trade, [row])
     if not same_instrument(trade, row):
         name = f"{trade.issuer} {trade.code}" if trade.kind == CDB else trade.symbol
         errors["Ticker"] = f"ledger {row.ticker}, note {name}"

@@ -7,6 +7,7 @@ from datetime import date
 from decimal import Decimal
 
 from luiza_reports.ledger.categories import DI_FUND, RDB
+from luiza_reports.ledger.model import is_fgc
 from luiza_reports.notes.types import BUY, CDB, EQUITY, FUND, SELL, TREASURY, WITHHOLDING
 
 OPERATIONS = {
@@ -49,6 +50,10 @@ class LedgerRow:
     @property
     def subscription(self):
         return SUBSCRIPTION in words(self.description)
+
+    @property
+    def fgc(self):
+        return is_fgc(self.description)
 
 
 def is_come_cotas(description):
