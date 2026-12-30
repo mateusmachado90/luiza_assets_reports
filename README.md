@@ -123,6 +123,7 @@ uv run check-prices                       # check B3 prices for the held assets
 uv run check-events                       # B3 splits and bonus shares missing from config/
 uv run report                             # allocation pie and return chart from real data, in output/
 uv run post-contribution                  # the monthly contribution post, two images in output/
+uv run monthly-post                       # every check the post needs, then all the images (see below)
 uv run setup-renderer                     # once, if Chromium lacks system libraries
 uv run preview-icons                      # every icon on one image, to review edits
 ```
@@ -158,7 +159,7 @@ The code is in `src/luiza_reports/`:
 | `valuation/` | The portfolio's value on any day, the fixed income estimates, and the Caixinha's interest |
 | `metrics/` | Time-weighted return and benchmarks |
 | `report/` | The post and chart content, their HTML templates and PNG rendering, and the bundled font (Barlow Condensed, OFL) |
-| `cli/` | The `check-*` commands |
+| `cli/` | The commands, and `monthly-post`, which runs them in order |
 
 Tests are in `tests/`, with synthetic data only.
 
@@ -508,6 +509,29 @@ The terminal shows counts only.
   and the details file lists them. Large and small slices alternate around the ring, which turns to
   the start angle where no leader line crosses the ring or another line. With ten slices the labels
   get smaller.
+
+## The monthly routine
+
+`uv run monthly-post` is the one command to run each month. It reads the sheet once and the notes folder
+once, and gives the same data to each step, in this order:
+
+1. `check-ledger`, 2. `check-notes`, 3. `check-events`, 4. `check-prices`, 5. `check-fixed-income`,
+6. `report` (the pie and the return chart), 7. `post-contribution`.
+
+- Each step prints its usual summary and writes its usual private report to `output/`. A last table lists
+  every step with its result and its report.
+- A failure in steps 1 to 3 (exit status 2: ledger errors, notes that can't be read, B3 events that
+  couldn't be checked) stops the routine before any image is drawn. The other checks still run, so one
+  run shows every problem. Ledger errors stop everything, because every step would fail on them.
+- Warnings and findings don't stop it: the images are drawn and the exit status is 1. `--strict` stops
+  before the images on any warning or finding instead.
+- Steps 4 and 5 never stop it: what they find shows in the report, as positions left out.
+- `--month YYYY-MM` picks the contribution post's month. The pie and the return chart are always as of
+  the last day with data. `--skip-prices` skips `check-prices`, the slowest check on a fresh cache.
+- Exit status: 0 done and nothing to report, 1 done with warnings or findings, 2 a step failed or the
+  images were not drawn.
+
+The individual commands are still there, to look into one problem at a time.
 
 ## The contribution post
 

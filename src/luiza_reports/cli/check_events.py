@@ -71,13 +71,14 @@ def suggestion(ticker, event):
     return f'"{key}": {json.dumps(entry)} (add "source", and check that ex_date is a trading day)'
 
 
-def run(args):
+def run(args, rows=None):
+    """rows: the sheet's rows, already read by monthly-post. None reads the sheet."""
     url = setting("LUIZA_SHEET_URL")
-    if not url:
+    if rows is None and not url:
         raise LedgerError("Set LUIZA_SHEET_URL to the URL of the ledger tab. See README.md.")
     target = report_destination(args.report or OUTPUT / "events-check.md")
     today = datetime.now(ZoneInfo("America/Sao_Paulo")).date()
-    ledger = validate(read_sheet(url), today)
+    ledger = validate(read_sheet(url) if rows is None else rows, today)
     if ledger.errors:
         raise LedgerError("The ledger has errors. Run check-ledger first.")
     events = load_events()

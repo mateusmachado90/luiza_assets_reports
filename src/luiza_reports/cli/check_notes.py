@@ -50,10 +50,19 @@ def required_setting(name):
 
 
 def run(args):
+    return check(args)[0]
+
+
+def check(args, rows=None):
+    """(exit status, statements). rows: the sheet's rows, already read by monthly-post, or None to read them.
+
+    statements is (balances, None), or (None, why there are none), as load_balances returns them, so that
+    monthly-post can value the Caixinha without downloading the statements again.
+    """
     source, folder, read_notes = notes_source()
     target = url = None
     if not args.notes_only:  # Fail before the slow part.
-        url = required_setting("LUIZA_SHEET_URL")
+        url = required_setting("LUIZA_SHEET_URL") if rows is None else None
         target = report_destination(args.report or default_report_path(), folder)
     config = load_config(config_path())
     print(f"Notes source:     {source}", flush=True)
@@ -65,9 +74,9 @@ def run(args):
         raise NotesError("The notes folder has no PDF files.")
     if args.notes_only:
         print(coverage(scan))
-        return INCOMPLETE if scan.problems else OK
+        return INCOMPLETE if scan.problems else OK, None
 
-    ledger = read_ledger(read_sheet(url))
+    ledger = read_ledger(read_sheet(url) if rows is None else rows)
     result = match_all(scan.notes, ledger.rows, config.renames)
     findings = build_findings(ledger, result, config.renames, scan.notes, config.split_factor)
     findings += check_fund_balances(scan.notes, ledger.rows)
@@ -80,10 +89,11 @@ def run(args):
     write_private(target, details(scan, findings))
     print(summary(scan, ledger, result, findings, stale))
     print("\nNames and values are in the private report (see README.md).")
+    statements = (scan.balances, None) if scan.balances else (None, "no statement in the notes folder")
     if scan.problems:
-        return INCOMPLETE
+        return INCOMPLETE, statements
     alerts = any(found.category in ALERTS and not found.acknowledged for found in findings)
-    return FINDINGS if alerts or (scan.balances and scan.balances.misnamed) else OK
+    return FINDINGS if alerts or (scan.balances and scan.balances.misnamed) else OK, statements
 
 
 def main(argv=None):

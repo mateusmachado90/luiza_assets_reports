@@ -80,13 +80,16 @@ def group_values(snapshot):
     return ranked, "classe" if by_class else "instrumento", others
 
 
-def run(args):
+def run(args, rows=None, statements=None):
+    """rows: the sheet's rows, and statements: (balances, why there are none) from check-notes, both
+    already read by monthly-post. None reads them again.
+    """
     url = setting("LUIZA_SHEET_URL")
-    if not url:
+    if rows is None and not url:
         raise LedgerError("Set LUIZA_SHEET_URL to the URL of the ledger tab. See README.md.")
     target = report_destination(args.report or OUTPUT / "report-details.md")
     today = datetime.now(ZoneInfo("America/Sao_Paulo")).date()
-    ledger = validate(read_sheet(url), today)
+    ledger = validate(read_sheet(url) if rows is None else rows, today)
     if ledger.errors:
         raise LedgerError("The ledger has errors. Run check-ledger first.")
     transactions, events = ledger.transactions, load_events()
@@ -96,7 +99,7 @@ def run(args):
     cdi, ibovespa = load_cdi(first), load_ibovespa(first)
     ipca = load_ipca(first.replace(day=1))  # IPCA months are dated their first day.
     last = min(prices.last_date(), cdi.last_date, ibovespa.last_date, bonds.last_date)
-    balances, no_statement = load_balances()
+    balances, no_statement = statements or load_balances()
     portfolio = Portfolio(transactions, events, prices, bonds, Accrual(cdi.values, ipca.values), balances)
 
     cache = {}
