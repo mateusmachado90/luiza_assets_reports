@@ -83,6 +83,28 @@ class CommandTest(unittest.TestCase):
         self.write_config('{"exclude": ["broken.pdf"]}')
         self.assertEqual(self.run_command()[0], 0)
 
+    def test_an_exclude_entry_that_matches_no_file_warns(self):
+        # The configured folder is a parent of the notes folder, so the paths have one more level (#78).
+        folder = self.notes / "Notas de negociação" / "2029"
+        folder.mkdir(parents=True)
+        (folder / "broken.pdf").write_bytes(b"%PDF broken")
+        self.write_config('{"exclude": ["2029/broken.pdf"]}')
+        for args in ((), ("--notes-only",)):
+            status, output = self.run_command(MATCHING, *args)
+            self.assertEqual(status, 2)
+            self.assertIn("1 exclude entries in notes.json match no file", output)
+            self.assertNotIn("broken.pdf", output)
+        report = self.report.read_text()
+        self.assertIn("## Exclude entries that match no file (1)\n\n- `2029/broken.pdf`", report)
+        self.assertIn("- `Notas de negociação/2029/broken.pdf`: ", report)
+
+        config = Path(self.env["XDG_CONFIG_HOME"], "luiza-reports", "notes.json")
+        for entry in ("Notas de negociação/2029/broken.pdf", "*2029/broken.pdf"):
+            config.write_text(f'{{"exclude": ["{entry}"]}}', encoding="utf-8")
+            status, output = self.run_command()
+            self.assertEqual(status, 0)
+            self.assertNotIn("match no file", output)
+
     def test_invalid_config_is_incomplete(self):
         self.write_config("{")
         self.assertEqual(self.run_command()[0], 2)

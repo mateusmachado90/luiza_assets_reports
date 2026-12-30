@@ -29,8 +29,12 @@ class Config:
     bonuses: list[Bonus] = field(default_factory=list)
 
     def is_excluded(self, name):
-        # Exact names first: real file names have brackets, which are pattern syntax.
-        return any(name == item or fnmatch.fnmatchcase(name, item) for item in self.exclude)
+        return any(matches(name, item) for item in self.exclude)
+
+    def unused_excludes(self, names):
+        """The exclude entries that match none of the names, like a path that starts at the wrong folder."""
+        names = list(names)
+        return [item for item in self.exclude if not any(matches(name, item) for name in names)]
 
     def split_factor(self, ticker, day):
         """How many units of today one unit traded on `day` is written as in the ledger.
@@ -42,6 +46,11 @@ class Config:
             if split.ticker == ticker and split.ledger_adjusted and day < split.ex_date:
                 factor *= Fraction(split.new, split.old)
         return factor
+
+
+def matches(name, item):
+    # Exact names first: real file names have brackets, which are pattern syntax.
+    return name == item or fnmatch.fnmatchcase(name, item)
 
 
 def config_path():

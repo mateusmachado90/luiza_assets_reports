@@ -462,7 +462,10 @@ the repo, because file names can carry private details:
 }
 ```
 
-- `exclude`: files that don't belong to this portfolio.
+- `exclude`: files that don't belong to this portfolio. Each entry is the whole path, starting inside the
+  folder of `LUIZA_NOTES_DRIVE_URL` (or `LUIZA_NOTES_DIR`), as the detailed report shows it. If that is a
+  parent of the notes folder, the path includes the notes folder's name. `*` also matches `/`, so
+  `*2029/Extra_Data/file.pdf` works in both cases. `check-notes` warns about entries that match no file.
 - `acknowledged`: findings that shouldn't alert again. An ID survives moved rows,
   but the finding alerts again if its values change.
 
