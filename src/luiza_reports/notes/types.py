@@ -51,6 +51,7 @@ class Scan:
     problems: list[tuple[str, str]] = field(default_factory=list)  # File name, reason.
     not_read: list[str] = field(default_factory=list)  # Not PDFs, or nothing to read.
     excluded: list[str] = field(default_factory=list)
+    unused_excludes: list[str] = field(default_factory=list)  # Entries of the config that match no file.
     duplicates: list[str] = field(default_factory=list)
     pdfs: int = 0
     statements: list = field(default_factory=list)  # Caixinha statements, as notes/caixinha.py reads them.

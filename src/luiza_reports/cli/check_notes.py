@@ -70,6 +70,7 @@ def check(args, rows=None):
     print(f"Files listed:     {len(files)}", flush=True)
     with prefetched(files, config.is_excluded) as files:
         scan = scan_files(files, config.is_excluded)
+    scan.unused_excludes = config.unused_excludes(file.name for file in files)
     if not scan.pdfs:
         raise NotesError("The notes folder has no PDF files.")
     if args.notes_only:

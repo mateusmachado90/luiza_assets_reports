@@ -24,6 +24,9 @@ def coverage(scan):
         f"Excluded files:   {len(scan.excluded)}",
         f"Duplicate notes:  {len(scan.duplicates)}",
     ]
+    if scan.unused_excludes:
+        lines.append(f"WARNING:          {len(scan.unused_excludes)} exclude entries in notes.json match no file. "
+                     "Paths start at the configured notes folder. See README.md.")
     for layout, count in sorted(Counter(note.layout for note in scan.notes).items()):
         lines.append(f"  {layout}: {count} notes")
     lines.append(f"Trades read:      {len(scan.trades)}")
@@ -96,6 +99,9 @@ def details(scan, findings):
     lines += [f"- `{name}`" for name in misnamed]
     lines += ["", f"## Files not parsed ({len(scan.problems)})", ""]
     lines += [f"- `{name}`: {reason}" for name, reason in scan.problems]
+    if scan.unused_excludes:
+        lines += ["", f"## Exclude entries that match no file ({len(scan.unused_excludes)})", ""]
+        lines += [f"- `{item}`" for item in scan.unused_excludes]
     for title, names in (("not read, not PDF", scan.not_read), ("excluded", scan.excluded),
                          ("with a duplicate note", scan.duplicates)):  # fmt: skip
         lines += ["", f"## Files {title} ({len(names)})", ""]
