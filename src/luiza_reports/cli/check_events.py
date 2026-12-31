@@ -28,6 +28,7 @@ from luiza_reports.market.types import MarketDataError
 from luiza_reports.notes.files import NotesError
 from luiza_reports.notes.report import report_destination, write_private
 from luiza_reports.paths import OUTPUT
+from luiza_reports.progress import track
 from luiza_reports.settings import setting
 from luiza_reports.sources.sheet import LedgerError, read_sheet
 
@@ -100,8 +101,11 @@ def run(args, rows=None):
         except MarketDataError as error:
             return issuer, [], str(error)
 
-    with ThreadPoolExecutor(4) as pool:
-        answers = list(pool.map(fetch, issuers))
+    with (
+        ThreadPoolExecutor(4) as pool,
+        track(pool.map(fetch, issuers), "Asking B3 for events", "issuers", len(issuers)) as answered,
+    ):
+        answers = list(answered)
     failed = [issuer for issuer, _, error in answers if error]
     by_issuer = {}
     for (code, _), found, _ in answers:

@@ -41,6 +41,7 @@ from luiza_reports.notes.caixinha import coverage_text
 from luiza_reports.notes.files import NotesError
 from luiza_reports.notes.report import report_destination, write_private
 from luiza_reports.paths import OUTPUT
+from luiza_reports.progress import step
 from luiza_reports.report.charts import SERIES, allocation_pie, returns_line
 from luiza_reports.report.format import long_date
 from luiza_reports.report.render import RenderError
@@ -102,6 +103,7 @@ def run(args, rows=None, statements=None):
     balances, no_statement = statements or load_balances()
     portfolio = Portfolio(transactions, events, prices, bonds, Accrual(cdi.values, ipca.values), balances)
 
+    step("Valuing the portfolio, month by month")
     cache = {}
 
     def value_at(day):
@@ -129,6 +131,7 @@ def run(args, rows=None, statements=None):
         f"{left_out} posições sem preço recente ficam fora do cálculo.\n"
         f"Dados até {last:%d/%m/%Y}; o IPCA só inclui meses já divulgados. Não é recomendação de investimento."
     )
+    step("Drawing the images")
     OUTPUT.mkdir(exist_ok=True)
     allocation_pie(OUTPUT / "pie-allocation.png", slices, snapshot.total, long_date(last), note)
     returns_line(OUTPUT / "returns-vs-benchmarks.png", series, long_date(last), note)
@@ -145,7 +148,7 @@ def run(args, rows=None, statements=None):
         lines += ["", *interest_lines(balances, transactions)]
     write_private(target, "\n".join(lines) + "\n")
 
-    print(f"Data date:           {last} (prices, CDI, Ibovespa, Tesouro)")
+    print(f"\nData date:           {last} (prices, CDI, Ibovespa, Tesouro)")
     print(f"Positions valued:    {len(snapshot.positions)}, grouped by {how} in {len(slices)} slices")
     print(f"Left out:            {left_out}" + "".join(f", {n} {reason}" for reason, n in sorted(reasons.items())))
     print(f"With a future IPCA:  {len(snapshot.estimated_ipca)} positions use the last published month")

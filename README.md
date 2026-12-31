@@ -131,6 +131,10 @@ uv run preview-icons                      # every icon on one image, to review e
 Each command is a console script of the `luiza_reports` package, so `uv run` also
 installs the package and its locked dependencies on first use.
 
+Slow steps say what they are doing, with a count and the seconds on a terminal, and one line per step in a
+file or pipe. The first run of a day is the slowest, because B3's file of the year (about 100 MB) and the
+Tesouro prices are downloaded again. The first run ever downloads every year since the first transaction.
+
 ### Development
 
 One command installs everything, lints and runs the offline tests. It needs no

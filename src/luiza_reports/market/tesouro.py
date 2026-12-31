@@ -23,6 +23,7 @@ import requests
 from luiza_reports.market.cache import default_cache_dir
 from luiza_reports.market.cache import today as brazil_today
 from luiza_reports.market.types import MarketDataError
+from luiza_reports.progress import counter
 
 URL = (
     "https://www.tesourotransparente.gov.br/ckan/dataset/df56aa42-484a-4a59-8184-7676580c81e3/"
@@ -75,7 +76,8 @@ def parse_csv(text, start=DEFAULT_START):
 def download(session=None):
     session = session or requests
     try:
-        response = session.get(URL, timeout=120)
+        with counter("Downloading the Tesouro Direto prices"):
+            response = session.get(URL, timeout=120)
     except requests.RequestException as error:
         raise MarketDataError(f"Could not reach Tesouro Transparente ({type(error).__name__}).") from None
     if response.status_code != 200:

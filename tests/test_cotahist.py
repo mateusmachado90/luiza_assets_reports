@@ -85,6 +85,7 @@ class ParseTest(unittest.TestCase):
 class FakeResponse:
     def __init__(self, status_code=200, content=b""):
         self.status_code, self.content = status_code, content
+        self.headers = {"Content-Length": str(len(content))}
 
     def __enter__(self):
         return self

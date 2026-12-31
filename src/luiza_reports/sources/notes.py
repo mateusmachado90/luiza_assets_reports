@@ -7,6 +7,7 @@ from luiza_reports.notes.config import config_path, load_config
 from luiza_reports.notes.files import NotesError, read_folder
 from luiza_reports.notes.parsers import extract_pages
 from luiza_reports.notes.text import ParseError
+from luiza_reports.progress import counter, track
 from luiza_reports.settings import setting
 from luiza_reports.sources.drive import read_drive
 
@@ -29,18 +30,21 @@ def load_balances():
     """
     try:
         config = load_config(config_path())
-        files = [file for file in notes_source()[2]()
-                 if may_be_statement(file.name) and file.readable and not config.is_excluded(file.name)]
+        read_notes = notes_source()[2]
+        with counter("Listing the notes folder"):
+            files = [file for file in read_notes()
+                     if may_be_statement(file.name) and file.readable and not config.is_excluded(file.name)]
         statements = []
-        for file in files:
-            try:
-                pages = extract_pages(file.read())
-            except ParseError:
-                if STATEMENT_NAME.fullmatch(PurePosixPath(file.name).name):
-                    raise
-                continue  # Some other file, damaged: check-notes reports it.
-            if is_statement(pages):
-                statements.append(parse_statement(pages, file.name))
+        with track(files, "Looking for Caixinha statements", "files") as tracked:
+            for file in tracked:
+                try:
+                    pages = extract_pages(file.read())
+                except ParseError:
+                    if STATEMENT_NAME.fullmatch(PurePosixPath(file.name).name):
+                        raise
+                    continue  # Some other file, damaged: check-notes reports it.
+                if is_statement(pages):
+                    statements.append(parse_statement(pages, file.name))
         balances = merge_statements(statements)
     except (NotesError, ParseError, OSError) as error:
         return None, str(error) if not isinstance(error, OSError) else "a statement could not be read"

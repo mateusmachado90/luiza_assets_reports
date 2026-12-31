@@ -106,7 +106,6 @@ def run(args, rows=None):
     if ledger.errors:
         raise LedgerError("The ledger has errors. Run check-ledger first.")
     renames = load_config(config_path()).renames
-    print("Loading B3 prices (the first run downloads about 100 MB per year)...", flush=True)
     book = load_prices(ledger.transactions[0].day.year, today, renames)
     as_of = min(today, book.last_date())
     found = check(ledger, book, as_of, load_events())
