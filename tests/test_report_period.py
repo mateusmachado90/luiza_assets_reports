@@ -210,6 +210,20 @@ class ReportCommandTest(unittest.TestCase):
         self.assertEqual(list(self.series()["Carteira"]), [FIRST, *checkpoints(FIRST, LAST)])
         self.assertNotIn("Period:", output)
 
+    def test_given_prices_are_used_and_not_loaded_again(self):
+        self.run_report("--monthly")
+        expected, prices = self.series(), report.load_prices.return_value
+        self.assertEqual(report.load_prices.call_count, 1)
+        args = SimpleNamespace(report=None, start=None, end=None, resolution="monthly")
+        with (
+            patch.object(report, "allocation_pie"),
+            patch.object(report, "returns_line") as self.line,
+            redirect_stdout(io.StringIO()),
+        ):
+            self.assertEqual(report.run(args, ROWS, (None, "none"), prices), report.OK)
+        self.assertEqual(report.load_prices.call_count, 1)
+        self.assertEqual(self.series(), expected)
+
     def test_every_line_starts_at_zero_on_the_same_day(self):
         status, output = self.run_report("--start", "2029-02", "--end", "2029-03", "--monthly")
         self.assertEqual(status, 0, output)

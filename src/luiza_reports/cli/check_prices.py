@@ -96,7 +96,14 @@ def details(held, missing, old, gaps, book, as_of):
 
 
 def run(args, rows=None):
-    """rows: the sheet's rows, already read by monthly-post. None reads the sheet."""
+    return run_and_share(args, rows)[0]
+
+
+def run_and_share(args, rows=None):
+    """(exit status, price book). rows: the sheet's rows, already read by monthly-post. None reads the sheet.
+
+    The book is for monthly-post, so that report doesn't load the same prices again.
+    """
     url = setting("LUIZA_SHEET_URL")
     if rows is None and not url:
         raise LedgerError("Set LUIZA_SHEET_URL to the URL of the ledger tab. See README.md.")
@@ -113,7 +120,7 @@ def run(args, rows=None):
     print(summary(*found, book, as_of))
     print("\nTickers are in the private report (see README.md).")
     held, missing, old, gaps = found
-    return FINDINGS if missing or old or gaps else OK
+    return (FINDINGS if missing or old or gaps else OK), book
 
 
 def main(argv=None):

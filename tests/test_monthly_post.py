@@ -24,11 +24,13 @@ from luiza_reports.sources.sheet import LedgerError
 
 ROWS = [row("SECRET3", 2, 10, 20)]
 STATEMENTS = ("synthetic balances", None)
+PRICES = "synthetic price book"
+SHARED = {"check-notes": STATEMENTS, "check-prices": PRICES}  # What a step returns besides its status.
 STEPS = [
     ("check-ledger", check_ledger, "run"),
     ("check-notes", check_notes, "check"),
     ("check-events", check_events, "run"),
-    ("check-prices", check_prices, "run"),
+    ("check-prices", check_prices, "run_and_share"),
     ("check-fixed-income", check_fixed_income, "run"),
     ("report", report, "run"),
     ("post-contribution", post_contribution, "run"),
@@ -48,7 +50,7 @@ class RoutineTest(unittest.TestCase):
                 if name in errors:
                     raise errors[name]
                 status = statuses.get(name, 0)
-                return (status, STATEMENTS) if name == "check-notes" else status
+                return (status, SHARED[name]) if name in SHARED else status
             return step
 
         output = io.StringIO()
@@ -84,7 +86,17 @@ class RoutineTest(unittest.TestCase):
         self.run_routine()
         rest = {name: rest for name, _, _, rest in self.calls}
         self.assertEqual(rest["check-fixed-income"], (STATEMENTS,))
-        self.assertEqual(rest["report"], (STATEMENTS,))
+        self.assertEqual(rest["report"][0], STATEMENTS)
+
+    def test_the_prices_of_check_prices_are_reused(self):
+        def given(*argv, **options):
+            self.run_routine(*argv, **options)
+            return next(rest for name, _, _, rest in self.calls if name == "report")[1]
+
+        self.assertEqual(given(), PRICES)
+        self.assertEqual(given(statuses={"check-prices": 1}), PRICES)  # Findings don't make them unusable.
+        self.assertIsNone(given("--skip-prices"))  # Then report loads them itself.
+        self.assertIsNone(given(errors={"check-prices": ValueError()}))
 
     def test_the_month_reaches_the_post(self):
         self.run_routine("--month", "2029-03")

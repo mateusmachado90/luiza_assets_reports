@@ -95,7 +95,8 @@ def details(scan, findings):
     lines += ["", f"## Caixinha statements with an unexpected file name ({len(misnamed)})", ""]
     if misnamed:
         lines += ["They were used. Rename them to `nubank-caixinha-extrato-YYYY.pdf`, with the year of the period: "
-                  "`report` and `check-fixed-income` only find a file with `caixinha` or `extrato` in its name.", ""]
+                  "`report` and `check-fixed-income` only find a file with `caixinha` in its name, "
+                  "or `extrato` without `fundo`.", ""]
     lines += [f"- `{name}`" for name in misnamed]
     lines += ["", f"## Files not parsed ({len(scan.problems)})", ""]
     lines += [f"- `{name}`: {reason}" for name, reason in scan.problems]

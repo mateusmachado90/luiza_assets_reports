@@ -285,6 +285,18 @@ class CheckTest(unittest.TestCase):
             self.assertNotIn(ticker, text)
         self.assertIn("GONE3", check_prices.details(*found, prices, date(2029, 2, 1)))
 
+    def test_the_loaded_prices_are_shared(self):
+        prices = book({"HELD3": {(1, 2): "10"}})
+        rows = [fake.row("HELD3", 1, 10, 10, day=date(2029, 1, 2))]
+        with tempfile.TemporaryDirectory() as folder, \
+                patch.object(check_prices, "load_prices", return_value=prices) as load, \
+                patch("builtins.print"):
+            args = type("Args", (), {"report": str(Path(folder, "report.md"))})()
+            status, shared = check_prices.run_and_share(args, rows)
+        self.assertEqual(status, check_prices.OK)
+        self.assertIs(shared, prices)
+        load.assert_called_once()
+
     def run_main(self, prices, rows):
         with tempfile.TemporaryDirectory() as folder, \
                 patch.dict("os.environ", {"LUIZA_SHEET_URL": "synthetic"}), \

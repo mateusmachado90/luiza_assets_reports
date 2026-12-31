@@ -138,9 +138,9 @@ def group_values(snapshot):
     return ranked, "classe" if by_class else "instrumento", others
 
 
-def run(args, rows=None, statements=None):
-    """rows: the sheet's rows, and statements: (balances, why there are none) from check-notes, both
-    already read by monthly-post. None reads them again.
+def run(args, rows=None, statements=None, prices=None):
+    """rows: the sheet's rows, statements: (balances, why there are none) from check-notes, and prices: the
+    B3 price book from check-prices, all already read by monthly-post. None reads them again.
     """
     if args.start and args.end and args.start > args.end:
         raise LedgerError("--start is after --end.")
@@ -155,7 +155,8 @@ def run(args, rows=None, statements=None):
         raise LedgerError("The ledger has errors. Run check-ledger first.")
     transactions, events = ledger.transactions, load_events()
     first = transactions[0].day
-    prices = load_prices(first.year, today, events.renames)
+    if prices is None:
+        prices = load_prices(first.year, today, events.renames)
     bonds = load_tesouro()
     cdi, ibovespa = load_cdi(first), load_ibovespa(first)
     ipca = load_ipca(first.replace(day=1))  # IPCA months are dated their first day.

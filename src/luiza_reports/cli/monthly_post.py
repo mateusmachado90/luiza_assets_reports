@@ -1,7 +1,7 @@
 """Runs the monthly routine: the checks a post needs, then the pie, the return chart and the contribution post.
 
-Reads the sheet in LUIZA_SHEET_URL once, and the notes folder once, and gives the same rows to every step,
-so they all see the same ledger. Each step prints its usual summary, counts only, and writes its usual
+Reads the sheet in LUIZA_SHEET_URL, the notes folder and the B3 prices once each, and gives the same rows to
+every step, so they all see the same ledger. Each step prints its usual summary, counts only, and writes its usual
 private report to output/. The individual commands still exist, to look into one problem at a time.
 
 Steps, in order:
@@ -16,7 +16,7 @@ Usage:
   uv run monthly-post                   the last month in the ledger
   uv run monthly-post --month 2029-03   another month's contribution post (the charts are always as of
                                         the last day with data)
-  uv run monthly-post --skip-prices     skip check-prices, the slowest check on a fresh cache
+  uv run monthly-post --skip-prices     skip check-prices (report then loads the B3 prices itself)
   uv run monthly-post --strict          also stop before the images when a check has warnings or findings
 
 Exit status: 0 done and nothing to report, 1 done with warnings or findings, 2 a step failed or the
@@ -96,22 +96,27 @@ def run(args):
     command = Namespace(
         report=None, notes_only=False, month=args.month, start=None, end=None, resolution=report.MONTHLY
     )
-    statements = None
+    statements = prices = None  # Each is left for the later steps to load if its check fails or is skipped.
 
     def notes():
         nonlocal statements
         status, statements = check_notes.check(command, rows)
         return status
 
+    def b3_prices():
+        nonlocal prices
+        status, prices = check_prices.run_and_share(command, rows)
+        return status
+
     checks = [
         ("check-ledger", lambda: check_ledger.run(command, rows)),
         ("check-notes", notes),
         ("check-events", lambda: check_events.run(command, rows)),
-        ("check-prices", None if args.skip_prices else lambda: check_prices.run(command, rows)),
+        ("check-prices", None if args.skip_prices else b3_prices),
         ("check-fixed-income", lambda: check_fixed_income.run(command, rows, statements)),
     ]
     images = [
-        ("report", lambda: report.run(command, rows, statements)),
+        ("report", lambda: report.run(command, rows, statements, prices)),
         ("post-contribution", lambda: post_contribution.run(command, rows)),
     ]
     results = {}

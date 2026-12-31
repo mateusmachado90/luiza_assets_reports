@@ -1,10 +1,13 @@
 """Offline tests of the note parsers, with synthetic notes only."""
 
+import io
 import tempfile
 import unittest
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
+
+import pdfplumber
 
 import notes_fixtures as fake
 from luiza_reports.notes.files import NoteFile, NotesError, read_folder
@@ -173,6 +176,13 @@ class FundTest(unittest.TestCase):
 
 
 class ScanTest(unittest.TestCase):
+    def test_the_text_is_the_same_as_the_library_gives(self):
+        # extract_pages only makes the library's own steps faster (#83).
+        for twice in (False, True):
+            data = fake.make_pdf(fake.equity(), fake.caixinha_statement(), bold_twice=twice)
+            with self.subTest(twice=twice), pdfplumber.open(io.BytesIO(data)) as pdf:
+                self.assertEqual(extract_pages(data), [page.dedupe_chars().extract_text() for page in pdf.pages])
+
     def test_real_pdf_with_text_drawn_twice(self):
         pages = extract_pages(fake.make_pdf(fake.equity(), bold_twice=True))
         self.assertEqual(len(trades(*pages)), 2)
