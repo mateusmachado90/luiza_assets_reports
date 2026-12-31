@@ -398,9 +398,10 @@ replaces the older file. The content decides what a file is, and the name is onl
 
 - `check-notes` reads the whole folder, so it uses a statement with any name. A different name gives a
   warning and exit status 1, and the detailed report lists the file.
-- `report` and `check-fixed-income` don't download every note, only PDFs with `caixinha` or `extrato` in
-  the name, in any case. They warn about a different name too. **A statement with neither word is not
-  found by them**, so it would be estimated from the last statement they found, which their terminal line shows.
+- `report` and `check-fixed-income` don't download every note, only PDFs with `caixinha` in the name, or
+  with `extrato` and no `fundo`, in any case. That leaves out the monthly fund statements. They warn about
+  a different name too. **A statement with any other name is not found by them**, so it would be estimated
+  from the last statement they found, which their terminal line shows.
 
 What the statement has:
 
@@ -546,8 +547,8 @@ The terminal shows counts only.
 
 ## The monthly routine
 
-`uv run monthly-post` is the one command to run each month. It reads the sheet once and the notes folder
-once, and gives the same data to each step, in this order:
+`uv run monthly-post` is the one command to run each month. It reads the sheet, the notes folder and
+the B3 prices once each, and gives the same data to each step, in this order:
 
 1. `check-ledger`, 2. `check-notes`, 3. `check-events`, 4. `check-prices`, 5. `check-fixed-income`,
 6. `report` (the pie and the return chart), 7. `post-contribution`.
@@ -562,7 +563,8 @@ once, and gives the same data to each step, in this order:
 - Steps 4 and 5 never stop it: what they find shows in the report, as positions left out.
 - `--month YYYY-MM` picks the contribution post's month. The pie and the return chart are always as of
   the last day with data, with the whole history, month by month: only `report` has `--start`, `--end`,
-  `--daily` and `--monthly`. `--skip-prices` skips `check-prices`, the slowest check on a fresh cache.
+  `--daily` and `--monthly`. `--skip-prices` skips `check-prices`, and `report` then loads the B3 prices
+  itself.
 - Exit status: 0 done and nothing to report, 1 done with warnings or findings, 2 a step failed or the
   images were not drawn.
 

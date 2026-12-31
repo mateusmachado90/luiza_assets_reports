@@ -21,7 +21,9 @@ from pathlib import PurePosixPath
 from luiza_reports.notes.text import check, day, find
 
 STATEMENT_NAME = re.compile(r"nubank-caixinha-extrato-(\d{4})\.pdf")  # The expected name, without its folders.
-CANDIDATE = re.compile(r"caixinha|extrato", re.IGNORECASE)  # Worth downloading to see if it is a statement.
+# Names worth downloading to see if they are a statement. The fund statements are monthly and also named
+# "extrato", so those are skipped, unless the name says Caixinha too (#83).
+CANDIDATE = re.compile(r"caixinha|^(?!.*fundo).*extrato", re.IGNORECASE)
 TITLE = "Extrato de Rendimentos - Caixinha RDB"
 COLUMNS = "Data Valor Investido Rendimento Valor Bruto IR IOF Líquido"
 DATE = r"\d{2}/\d{2}/\d{4}"

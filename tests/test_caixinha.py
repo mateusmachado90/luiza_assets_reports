@@ -121,10 +121,21 @@ class ReadingTest(unittest.TestCase):
         merged = merge_statements([parse_statement([text], NAME)])
         self.assertEqual(merged.misnamed, (NAME,))
 
+    def test_fund_statements_are_not_even_read(self):
+        def refuse():
+            raise AssertionError("read a fund statement")
+
+        files = [NoteFile("05/Nubank_Extrato_de_Fundos_2029-05.pdf", refuse),
+                 NoteFile(NAME, lambda: fake.make_pdf(fake.caixinha_statement()))]
+        with patch("luiza_reports.sources.notes.notes_source", return_value=("test", None, lambda: files)):
+            self.assertEqual(load_balances()[0].last, jan(5))
+
     def test_which_names_are_worth_downloading(self):
-        for name in ("a/nubank-caixinha-extrato-2029.pdf", "Caixinha.PDF", "b/EXTRATO final.pdf"):
+        for name in ("a/nubank-caixinha-extrato-2029.pdf", "Caixinha.PDF", "b/EXTRATO final.pdf",
+                     "Fundos/extrato.pdf", "fundo-caixinha-extrato.pdf", "extrato caixinha e fundos.pdf"):
             self.assertTrue(may_be_statement(name), name)
-        for name in ("a/statement.pdf", "caixinha.docx", "caixinha/nota.pdf"):
+        for name in ("a/statement.pdf", "caixinha.docx", "caixinha/nota.pdf", "05/Nubank_Extrato_de_Fundos_2029-05.pdf",
+                     "Extrato de Movimentações de Fundos.pdf", "FUNDO extrato.PDF"):
             self.assertFalse(may_be_statement(name), name)
 
 

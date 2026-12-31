@@ -9,6 +9,7 @@ import io
 import logging
 
 import pdfplumber
+from pdfplumber.utils import dedupe_chars, extract_text
 
 from luiza_reports.notes.caixinha import is_statement, merge_statements, parse_statement
 from luiza_reports.notes.equity import parse_equity
@@ -34,11 +35,30 @@ LAYOUTS = (
 )
 
 
+class IndexedChars(list):
+    """The characters of a page, with a direct index().
+
+    dedupe_chars puts the characters back in order with chars.index, which in a plain list compares each
+    one with all those before it. On a Caixinha statement that took most of the reading time (#83).
+    """
+
+    def __init__(self, chars):
+        super().__init__(chars)
+        self.positions = {id(char): n for n, char in enumerate(self)}
+
+    def index(self, char):
+        return self.positions[id(char)]
+
+
+def page_text(page):
+    # Nu's older PDFs draw bold text twice, which would double every character.
+    return extract_text(dedupe_chars(IndexedChars(page.chars)))
+
+
 def extract_pages(data):
     try:
         with pdfplumber.open(io.BytesIO(data)) as pdf:
-            # Nu's older PDFs draw bold text twice, which would double every character.
-            pages = [page.dedupe_chars().extract_text() or "" for page in pdf.pages]
+            pages = [page_text(page) for page in pdf.pages]
     except Exception:
         raise ParseError("PDF could not be opened (damaged or password-protected)") from None
     if not any(page.strip() for page in pages):

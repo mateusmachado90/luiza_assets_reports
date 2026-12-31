@@ -105,7 +105,7 @@ is given. Both meet at month-ends. Daily runs list money in transit, which is ne
 report. `monthly-post` has none of these options, and is always monthly.
 `monthly-post` (#74) reads the sheet and the notes folder once, and runs the checks, the report and the
 post in order, passing the rows to each command's `run(args, rows)` (and `check-notes`' statements to
-`report` and `check-fixed-income`). A failed ledger, notes or events check stops it before the images.
+`report` and `check-fixed-income`, and `check-prices`' B3 prices to `report`, #83). A failed ledger, notes or events check stops it before the images.
 
 Code is the `luiza_reports` package in `src/` (layout in the README): `sources/`,
 `ledger/`, `market/`, `notes/`, `valuation/`, `metrics/`, `report/` and `cli/`.
@@ -127,7 +127,7 @@ Caixinha rows with the statements in that folder, preferably named `nubank-caixi
 any other name only warns because the content decides
 (`notes/caixinha.py`, `notes/caixinha_check.py`), a manual request about every 6 months. Statements
 have the owner's CPF and account in the header, which is never kept. `sources/notes.py` lets
-`report` and `check-fixed-income` download only PDFs with `caixinha` or `extrato` in the name. The notes check
+`report` and `check-fixed-income` download only PDFs with `caixinha` in the name, or `extrato` without `fundo` (the monthly fund statements). The notes check
 compares both directions and only alerts. Keep names and values out of its
 terminal output: they belong in the private report, in the git-ignored
 `output/` folder with everything else the tool generates. Ticker renames,
