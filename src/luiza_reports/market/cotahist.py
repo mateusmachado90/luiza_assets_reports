@@ -25,10 +25,12 @@ import requests
 
 from luiza_reports.market.data import default_cache_dir  # Same cache folder as the other series.
 from luiza_reports.market.types import MarketDataError
+from luiza_reports.progress import counter, step
 
 URL = "https://bvmf.bmfbovespa.com.br/InstDados/SerHist/COTAHIST_A{year}.ZIP"
 HEADERS = {"User-Agent": "luiza-assets-reports"}
 STANDARD_LOT = "010"
+MEGABYTE = 1 << 20
 YEAR_END = (12, 20)  # A year whose last day is after this is complete.
 
 
@@ -105,9 +107,12 @@ def download(year, folder, session=None):
                 return None
             if response.status_code != 200:
                 raise MarketDataError(f"B3 returned HTTP {response.status_code} for COTAHIST {year}.")
-            with open(target, "wb") as file:
-                for chunk in response.iter_content(1 << 20):
+            size = int(response.headers.get("Content-Length", 0))
+            total = round(size / MEGABYTE) or None
+            with open(target, "wb") as file, counter(f"  Downloading {year}", total, "MB") as advance:
+                for chunk in response.iter_content(MEGABYTE):
                     file.write(chunk)
+                    advance(len(chunk) / MEGABYTE)
     except requests.RequestException as error:
         raise MarketDataError(f"Could not download COTAHIST {year} ({type(error).__name__}).") from None
     return target
@@ -136,7 +141,8 @@ def load_year(year, cache_dir, today, fetch=download):
                     raise MarketDataError(f"B3 has no COTAHIST file for {year}.")
                 fresh = Year(year, {}, today)
             else:
-                fresh = Year(year, read_zip(zipped, year), today)
+                with counter(f"  Reading {year}"):
+                    fresh = Year(year, read_zip(zipped, year), today)
     except MarketDataError as error:
         if not cached:
             raise
@@ -217,6 +223,7 @@ class PriceBook:
 def load_prices(first_year, today, renames=None, cache_dir=None, fetch=download):
     """The price book from first_year to the current year."""
     folder = cache_dir or default_cache_dir()
+    step(f"Loading the B3 prices of {first_year} to {today.year}")
     years = [load_year(year, folder, today, fetch) for year in range(first_year, today.year + 1)]
     return PriceBook(years, renames)
 

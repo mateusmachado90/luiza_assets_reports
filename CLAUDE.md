@@ -111,6 +111,8 @@ console scripts named verb-first (`check-notes`, `check-ledger`), declared in
 `pyproject.toml`. Paths of the repo come from `luiza_reports/paths.py`, and settings
 from `luiza_reports/settings.py` (environment first, then
 `~/.config/luiza-reports/env`).
+Anything that can take more than a few seconds reports its progress with `luiza_reports/progress.py`, from
+the slow function itself, with counts only (#71).
 
 `check-notes` reads the PDF trading notes from the Google Drive
 folder in `LUIZA_NOTES_DRIVE_URL` (`sources/drive.py`, same service

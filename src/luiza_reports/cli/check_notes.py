@@ -36,6 +36,7 @@ from luiza_reports.notes.report import (
     summary,
     write_private,
 )
+from luiza_reports.progress import track
 from luiza_reports.settings import setting
 from luiza_reports.sources.notes import notes_source
 from luiza_reports.sources.sheet import LedgerError, read_sheet
@@ -68,8 +69,8 @@ def check(args, rows=None):
     print(f"Notes source:     {source}", flush=True)
     files = read_notes()
     print(f"Files listed:     {len(files)}", flush=True)
-    with prefetched(files, config.is_excluded) as files:
-        scan = scan_files(files, config.is_excluded)
+    with prefetched(files, config.is_excluded) as files, track(files, "Reading the notes", "files") as tracked:
+        scan = scan_files(tracked, config.is_excluded)
     scan.unused_excludes = config.unused_excludes(file.name for file in files)
     if not scan.pdfs:
         raise NotesError("The notes folder has no PDF files.")

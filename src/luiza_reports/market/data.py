@@ -25,12 +25,14 @@ from luiza_reports.market.cache import default_cache_dir, today
 from luiza_reports.market.tesouro import load_tesouro
 from luiza_reports.market.types import MarketDataError, Series
 from luiza_reports.market.yahoo import fetch_ibovespa
+from luiza_reports.progress import counter
 
 DEFAULT_START = date(2021, 1, 1)
 OVERLAP = timedelta(days=7)  # Refetched on every refresh, to pick up late corrections.
 # The IPCA of a month is dated its first day and published days after the month ends, so a
 # refresh must look back far enough to find the months published since the last one.
 OVERLAPS = {"ipca": timedelta(days=100)}
+LABELS = {"cdi": "CDI", "ipca": "IPCA", "ibovespa": "Ibovespa"}
 SOURCES = {"cdi": fetch_cdi, "ipca": fetch_ipca, "ibovespa": fetch_ibovespa}
 
 
@@ -61,7 +63,8 @@ def load(name, start, end, cache_dir, fetch):
     warnings = []
     if not covered or cached["covered_to"] < end:
         try:
-            values.update(fetch(since, end))
+            with counter(f"Fetching the {LABELS[name]}"):
+                values.update(fetch(since, end))
         except MarketDataError as error:
             if not covered:
                 raise MarketDataError(f"{error} There is no cache of the {name} to use instead.") from None

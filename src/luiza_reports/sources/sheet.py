@@ -16,6 +16,7 @@ import requests
 from google.auth.exceptions import DefaultCredentialsError, GoogleAuthError
 from google.auth.transport.requests import AuthorizedSession
 
+from luiza_reports.progress import counter
 from luiza_reports.settings import apply_env_file
 
 COLUMNS = [
@@ -50,7 +51,8 @@ def parse_sheet_url(sheet_url):
 
 def read_sheet(sheet_url, session=None):
     """Return one dict per ledger row, with dates, Decimals, text or None."""
-    return parse_cells(fetch_cells(sheet_url, "UNFORMATTED_VALUE", session))
+    with counter("Reading the sheet"):
+        return parse_cells(fetch_cells(sheet_url, "UNFORMATTED_VALUE", session))
 
 
 def fetch_cells(sheet_url, render_option, session=None):

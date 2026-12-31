@@ -22,6 +22,7 @@ from luiza_reports.ledger.validation import validate
 from luiza_reports.notes.files import NotesError
 from luiza_reports.notes.report import report_destination, write_private
 from luiza_reports.paths import OUTPUT
+from luiza_reports.progress import step
 from luiza_reports.report.format import brl
 from luiza_reports.report.post import contribution_slide, movements_slide
 from luiza_reports.report.render import RenderError, render_html, render_png
@@ -52,6 +53,7 @@ def run(args, rows=None):
     month = months[key]
     previous = max((k for k in months if k < key), default=None)
 
+    step("Drawing the images")
     OUTPUT.mkdir(exist_ok=True)
     stem = f"post-{key[0]}-{key[1]:02d}"
     slides = [(f"{stem}-1-contribution.png", "contribution.html", contribution_slide(month))]
