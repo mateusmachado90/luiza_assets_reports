@@ -9,7 +9,8 @@
 {% endblock %}
 {% block body %}
 <header class="panel lime">
-  <div><h1><em>Rentabilidade</em></h1><div class="subtitle">Carteira vs. {{ names }}</div></div>
+  <div><h1><em>Rentabilidade</em></h1><div class="subtitle">Carteira vs. {{ names }}</div>
+  {% if period %}<div class="subtitle">{{ period }}</div>{% endif %}</div>
   {{ brand() }}
 </header>
 <section class="panel violet chart">
@@ -23,7 +24,7 @@
     <line x1="{{ chart.left }}" x2="{{ chart.width }}" y1="{{ y }}" y2="{{ y }}" stroke="{{ '#8a8a9c' if zero else '#24242f' }}"/>
     <text x="{{ chart.left - 12 }}" y="{{ y + 8 }}" text-anchor="end" fill="#a3a3b5" font-size="26">{{ label }}</text>
     {% endfor %}
-    {% for x, label in chart.years %}
+    {% for x, label in chart.times %}
     <text x="{{ x }}" y="{{ chart.height + 30 }}" text-anchor="middle" fill="#a3a3b5" font-size="26">{{ label }}</text>
     {% endfor %}
     {% for line in chart.lines | reverse %}

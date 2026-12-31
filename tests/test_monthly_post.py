@@ -91,6 +91,7 @@ class RoutineTest(unittest.TestCase):
         args = {name: args for name, args, _, _ in self.calls}
         self.assertEqual(args["post-contribution"].month, (2029, 3))
         self.assertIsNone(args["report"].report)  # Every step writes its usual private report.
+        self.assertEqual((args["report"].start, args["report"].end, args["report"].resolution), (None, None, "monthly"))
 
     def test_a_failed_prerequisite_draws_no_image(self):
         for name in ("check-notes", "check-events"):

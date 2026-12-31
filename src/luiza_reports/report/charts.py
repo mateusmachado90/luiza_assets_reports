@@ -6,8 +6,9 @@ All text is in Brazilian Portuguese.
 """
 
 import math
+from datetime import timedelta
 
-from luiza_reports.report.format import brl, pct
+from luiza_reports.report.format import MONTHS, brl, pct
 from luiza_reports.report.post import CLASS_ICONS
 from luiza_reports.report.render import render_html, render_png
 
@@ -174,6 +175,17 @@ def nice_step(span, ticks=5):
     return next(step * power for step in (1, 2, 2.5, 5, 10) if step * power >= raw)
 
 
+def time_labels(first, last):
+    """[(day, text)] for the time axis: weeks up to two months, months up to about a year, else years."""
+    span = (last - first).days
+    days = [first + timedelta(days=n) for n in range(span + 1)]
+    if span <= 62:
+        return [(day, f"{day:%d/%m}") for day in days if day.day in (1, 8, 15, 22)]
+    if span <= 400:
+        return [(day, MONTHS[day.month - 1][:3]) for day in days if day.day == 1]
+    return [(first.replace(year=year, month=1, day=1), str(year)) for year in range(first.year + 1, last.year + 1)]
+
+
 def line_geometry(series, width=940, height=640, left=80):
     """Pixel coordinates for [(name, dates, values)], with shared axes."""
     days = [day for _, dates, _ in series for day in dates]
@@ -195,9 +207,8 @@ def line_geometry(series, width=940, height=640, left=80):
         points = [(x(day), y(v)) for day, v in zip(dates, line)]
         lines.append({"name": name, "color": SERIES[index], "points": " ".join(f"{a:.1f},{b:.1f}" for a, b in points),
                       "end": points[-1], "value": pct(line[-1], signed=True)})  # fmt: skip
-    last = max(days)
-    years = [(x(first.replace(year=y_, month=1, day=1)), str(y_)) for y_ in range(first.year + 1, last.year + 1)]
-    return {"width": width, "height": height, "left": left, "lines": lines, "years": years,
+    times = [(x(day), text) for day, text in time_labels(first, max(days))]
+    return {"width": width, "height": height, "left": left, "lines": lines, "times": times,
             "ticks": [(y(t), f"{t:g}".replace(".", ",") + "%", abs(t) < 1e-9) for t in ticks]}  # fmt: skip
 
 
@@ -220,13 +231,13 @@ def allocation_pie(path, slices, total, date_text, note):
     render_png(path, render_html("allocation.html", parts=parts, chart=chart, total=brl(total), date=date_text, note=note))
 
 
-def returns_line(path, series, date_text, note):
+def returns_line(path, series, date_text, note, period=None):
     """series: [(name, dates, cumulative return in percent per date)], the portfolio first.
 
     The data date is part of `note`. Each series has its own dates, so a benchmark that isn't
-    published yet simply stops earlier.
+    published yet simply stops earlier. `period` is the text of a filtered period, under the title.
     """
     *others, last = [name for name, _, _ in series[1:]]
     names = f"{', '.join(others)} e {last}" if others else last
     chart = line_geometry(series)
-    render_png(path, render_html("returns.html", chart=chart, names=names, note=note))
+    render_png(path, render_html("returns.html", chart=chart, names=names, note=note, period=period))
