@@ -21,6 +21,7 @@ from luiza_reports.report.charts import (
     label_height,
     line_geometry,
     tangles,
+    time_labels,
 )
 from luiza_reports.report.format import brl
 from luiza_reports.report.post import CLASS_ICONS, KINDS, contribution_slide, movements_slide
@@ -130,9 +131,26 @@ def test_chart_geometry():
     assert len(donut_arcs([3.0, 1.0])) == 2
     days = [date(2029, 1, 1), date(2030, 6, 1)]
     chart = line_geometry([("Carteira", days, [0.0, 12.0]), ("CDI", days, [0.0, -3.0])])
-    assert [label for _, label in chart["years"]] == ["2030"]
+    assert [label for _, label in chart["times"]] == ["2030"]
     assert [label for _, label, _ in chart["ticks"]][0] == "-5%"
     assert chart["lines"][0]["value"] == "+12,0%"
+
+
+def test_the_time_axis_always_has_labels():
+    def labels(first, last):
+        return [text for _, text in time_labels(first, last)]
+
+    assert labels(date(2029, 2, 28), date(2029, 3, 31)) == ["01/03", "08/03", "15/03", "22/03"]
+    assert labels(date(2028, 12, 31), date(2029, 6, 30)) == ["jan", "fev", "mar", "abr", "mai", "jun"]
+    assert len(labels(date(2028, 12, 31), date(2029, 12, 31))) == 12
+    assert labels(date(2027, 5, 3), date(2029, 6, 30)) == ["2028", "2029"]
+
+
+def test_the_period_is_under_the_title_only_when_filtered():
+    chart = line_geometry([("Carteira", [date(2029, 1, 1), date(2029, 6, 1)], [0.0, 1.0])])
+    data = {"chart": chart, "names": "CDI", "note": ""}
+    assert "jan/2029 a jun/2029" in render_html("returns.html", period="jan/2029 a jun/2029", **data)
+    assert render_html("returns.html", period=None, **data).count('class="subtitle"') == 1
 
 
 SLICES = [

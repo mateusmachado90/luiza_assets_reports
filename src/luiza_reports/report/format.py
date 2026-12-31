@@ -14,5 +14,9 @@ def pct(value, signed=False):
     return text.replace(".", ",") + "%"
 
 
+def month_year(day):
+    return f"{MONTHS[day.month - 1][:3]}/{day.year}"
+
+
 def long_date(day):
     return f"{day.day} de {MONTHS[day.month - 1]} de {day.year}"

@@ -92,7 +92,10 @@ def run(args):
     if not url:
         raise LedgerError("Set LUIZA_SHEET_URL to the URL of the ledger tab. See README.md.")
     rows = read_sheet(url)  # Once, so every step sees the same ledger.
-    command = Namespace(report=None, notes_only=False, month=args.month)
+    # The charts always have the whole history, month by month: only `report` itself can filter them (#85).
+    command = Namespace(
+        report=None, notes_only=False, month=args.month, start=None, end=None, resolution=report.MONTHLY
+    )
     statements = None
 
     def notes():

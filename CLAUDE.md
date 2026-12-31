@@ -99,6 +99,10 @@ and listing what it can't price. `ledger/contributions.py` splits each month int
 theme) rendered to PNG by Playwright. `metrics/returns.py` has the time-weighted return (the monthly
 contribution is assumed on the first transaction day of the month) and the CDI, Ibovespa and IPCA
 benchmarks. `report` draws the pie and the return chart (`report/charts.py`) into `output/`.
+Its `--start` and `--end` (#85) take whole months only, so a period starts from a month-end value, before that month's
+contribution. The chart's points are daily up to 12 calendar months and monthly past that, unless `--daily` or `--monthly`
+is given. Both meet at month-ends. Daily runs list money in transit, which is never smoothed, in the private
+report. `monthly-post` has none of these options, and is always monthly.
 `monthly-post` (#74) reads the sheet and the notes folder once, and runs the checks, the report and the
 post in order, passing the rows to each command's `run(args, rows)` (and `check-notes`' statements to
 `report` and `check-fixed-income`). A failed ledger, notes or events check stops it before the images.
@@ -146,6 +150,7 @@ uv run refresh-market-data           # refresh the CDI and Ibovespa caches
 uv run check-events                  # B3 splits and bonus shares missing from config/
 uv run check-prices                  # B3 prices against the held assets (first run downloads ~100 MB a year)
 uv run report                        # allocation pie and return chart from real data, in output/
+uv run report --start 2029-01 --end 2029-06   # some months only; --daily or --monthly choose the points
 uv run post-contribution             # monthly contribution post
 uv run monthly-post                  # the monthly routine: the checks, then the pie, chart and post
 uv run setup-renderer                # once per machine, only if Chromium lacks system libraries

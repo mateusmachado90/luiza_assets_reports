@@ -122,6 +122,8 @@ uv run refresh-market-data                # refresh the CDI and Ibovespa caches
 uv run check-prices                       # check B3 prices for the held assets
 uv run check-events                       # B3 splits and bonus shares missing from config/
 uv run report                             # allocation pie and return chart from real data, in output/
+uv run report --start 2029-01 --end 2029-06   # the same for some months only (see below)
+uv run report --daily                     # a point per trading day in the return chart, or --monthly
 uv run post-contribution                  # the monthly contribution post, two images in output/
 uv run monthly-post                       # every check the post needs, then all the images (see below)
 uv run setup-renderer                     # once, if Chromium lacks system libraries
@@ -518,7 +520,24 @@ The terminal shows counts only.
   its first transaction day, because the ledger has no contributions column. The details file shows
   how much the result changes if every contribution were on the first day of the month.
 - **Benchmarks**: CDI, Ibovespa (a total return index, so it includes dividends) and IPCA, from the first contribution. The IPCA only
-  includes months already published and is never estimated.
+  includes months already published and is never estimated. It is left off the chart when no month of
+  the period is published.
+- **Period**: `--start YYYY-MM` and `--end YYYY-MM` are optional, and both months are included. Only whole
+  months can be chosen, so the contribution of a month is always inside the period. Every line restarts
+  at 0% from the last day of the month before, and the pie is as of the end of the period. The current
+  month is allowed, up to the last day with data. A month before the first contribution or after the
+  data is cut to what exists, with a note in the terminal. A period with no data is an error.
+- **Daily or monthly points**: the return chart has a point per trading day when the period has up to 12
+  calendar months, and one per month when it is longer. `--daily` and `--monthly` choose it instead, with
+  or without a period. The month-ends are the same in both. The IPCA stays monthly, because no daily
+  IPCA is published.
+- **Money in transit**: the ledger has no cash balance, so on a daily line money between a sale and the
+  next purchase looks like a fall, and reinvested income or a contribution split over two days also moves
+  it. Nothing is smoothed: the details file of a daily run lists the days when this was over 0.5% of the
+  portfolio, and the terminal shows how many.
+- **File names**: a filtered or daily run never replaces the files of a plain one. The period is added to
+  the three names, as in `returns-vs-benchmarks-2029-01-to-2029-06.png`, and `-daily` to the chart and the
+  details file.
 - **Pie**: grouped by `Classe` when every valued position has one, otherwise by instrument. Every group
   has its own slice, however small, up to ten (one color each). Past that, the smallest share `Outros`,
   and the details file lists them. Large and small slices alternate around the ring, which turns to
@@ -542,7 +561,8 @@ once, and gives the same data to each step, in this order:
   before the images on any warning or finding instead.
 - Steps 4 and 5 never stop it: what they find shows in the report, as positions left out.
 - `--month YYYY-MM` picks the contribution post's month. The pie and the return chart are always as of
-  the last day with data. `--skip-prices` skips `check-prices`, the slowest check on a fresh cache.
+  the last day with data, with the whole history, month by month: only `report` has `--start`, `--end`,
+  `--daily` and `--monthly`. `--skip-prices` skips `check-prices`, the slowest check on a fresh cache.
 - Exit status: 0 done and nothing to report, 1 done with warnings or findings, 2 a step failed or the
   images were not drawn.
 
